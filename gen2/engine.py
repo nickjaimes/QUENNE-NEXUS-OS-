@@ -10,6 +10,7 @@ from collections import deque
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
 from resilience import cpu_trial, WorkerError
+from mesh import MeshError
 from planner import PlanningError, validate_profiles, cpu_plan, model_plan, recheck
 
 class PolicyError(Exception):
@@ -70,11 +71,12 @@ def digest(operation, params):
 class Engine:
     """Single worker, 4 queue slots, explicit one-time approvals, redacted audit."""
     terminal = {"COMPLETED", "FAILED", "CANCELLED", "EXPIRED"}
-    def __init__(self, telemetry, adapter=None, clock=time.time, profiles=None, journal=None):
+    def __init__(self, telemetry, adapter=None, clock=time.time, profiles=None, journal=None, mesh=None):
         self.telemetry, self.adapter, self.clock = telemetry, adapter or OllamaAdapter(), clock
         self.profiles = validate_profiles(profiles or {}, self.adapter.allowed)
         self.jobs, self.events = {}, deque(maxlen=128)
         self.journal, self.storage_fault = journal, False
+        self.mesh=mesh
         self.model_failures, self.model_cooldown_until = 0, 0.0
         self.queue = queue.Queue(maxsize=4)
         self.lock = threading.RLock()
@@ -156,6 +158,12 @@ class Engine:
         """Create a concrete proposal, never execute or silently change it."""
         if not isinstance(request,dict) or not isinstance(kind,str):
             raise PolicyError("Expected plan kind and request object.")
+        if kind=="mesh_cpu" and set(request)=={"milliseconds"}:
+            if self.mesh is None:raise PolicyError("Mesh disabled; explicitly enroll nodes.",403)
+            with self.lock:self._require_ready()
+            try: params=self.mesh.plan(request["milliseconds"])
+            except MeshError as exc:raise PolicyError(str(exc),409)
+            return {"job":self._create("mesh_cpu_trial",params),"parameters":copy.deepcopy(params)}
         try:
             if kind == "cpu" and set(request)=={"milliseconds"}:
                 operation="cpu_trial"
@@ -200,12 +208,14 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-alpha-3","summary":(
+                 "policy_version":"gen2-beta-1","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
+                     f"Run bounded CPU trial for {params['milliseconds']} ms on enrolled node {params['node']}" if operation=="mesh_cpu_trial" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
                  "cancel":threading.Event()}
             if "adaptive_guard" in params: j["adaptive_plan"]=copy.deepcopy(params["adaptive_guard"])
+            if operation=="mesh_cpu_trial":j["mesh_plan"]=copy.deepcopy(params)
             self.jobs[j["id"]] = j
             if not self._event("proposed",j):
                 del self.jobs[j["id"]]
@@ -293,6 +303,7 @@ class Engine:
                     if op == "sample_telemetry": result = self.telemetry.sample()
                     elif op == "cpu_trial":
                         result=cpu_trial(params["milliseconds"],j["cancel"])
+                    elif op=="mesh_cpu_trial": result=self.mesh.run(params,j["id"])
                     else:
                         with self.lock:
                             if time.monotonic()<self.model_cooldown_until:
@@ -313,6 +324,10 @@ class Engine:
                             j["state"]="CANCELLED"
                         else:
                             j["state"]="COMPLETED"; j["result"]=result
+                except MeshError:
+                    with self.lock:
+                        j["state"]="CANCELLED" if j["cancel"].is_set() else "FAILED"
+                        if j["state"]=="FAILED":j["error"]="Remote node rejected the task or connection failed; execution outcome may be unknown. No retry."
                 except WorkerError:
                     with self.lock:
                         j["state"]="CANCELLED" if j["cancel"].is_set() else "FAILED"
