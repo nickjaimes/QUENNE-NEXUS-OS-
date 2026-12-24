@@ -142,12 +142,12 @@ class Mesh:
         with self.lock:
             return [dict(self.cache.get(i,{"id":i,"online":None,"cpu_percent":None,"available_memory_bytes":None,"busy":None,"observed_at":None})) for i in self.nodes]
 
-    def plan(self,milliseconds):
+    def plan(self,milliseconds,exclude=None):
         if type(milliseconds) is not int or not 100<=milliseconds<=1000:
             raise MeshError("Expected trial duration 100–1000 integer ms.")
         candidates=[]
         for node in self.discover():
-            if not node["online"] or node["busy"]:continue
+            if not node["online"] or node["busy"] or node["id"]==exclude:continue
             try: params,guard=cpu_plan(node,milliseconds)
             except PlanningError:continue
             candidates.append((params["milliseconds"],node["cpu_percent"],node["id"],guard))
@@ -156,12 +156,12 @@ class Mesh:
         return {"node":ident,"milliseconds":duration,"requested_ms":milliseconds,
                 "node_fingerprint":self.nodes[ident]["fingerprint"],"observed_cpu_percent":cpu,"protocol":PROTOCOL}
 
-    def plan_model(self,prompt,strategy):
+    def plan_model(self,prompt,strategy,exclude=None):
         if not isinstance(prompt,str) or not 1<=len(prompt)<=4000 or strategy not in ("fast","balanced","quality","energy"):
             raise MeshError("Expected 1–4000 character prompt and supported strategy.")
         candidates=[]
         for n in self.discover():
-            if not n["online"] or n["busy"] or not self.nodes[n["id"]]["allow_inference"]:continue
+            if not n["online"] or n["busy"] or n["id"]==exclude or not self.nodes[n["id"]]["allow_inference"]:continue
             try:
                 cpu_limit(n)
                 budget,_=memory_budget({"memory":{"total_bytes":n["total_memory_bytes"],"available_bytes":n["available_memory_bytes"]}})
