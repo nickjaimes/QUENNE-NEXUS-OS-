@@ -1,8 +1,8 @@
-# QUENNE NEXUS OS — GEN II Beta 2
+# QUENNE NEXUS OS — GEN II Beta 3
 
-**Version:** 0.2.0-beta.2 · **Status:** experimental local user-space prototype
+**Version:** 0.2.0-beta.3 · **Status:** experimental local user-space prototype
 
-GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. Beta 1 adds an explicitly enrolled authenticated private compute mesh and a local signed-release staging/rollback selector. Beta 2 adds opt-in remote model placement, read-only device/power capability reporting, and bounded classical quantum and neuron demonstrations. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
+GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. Beta 1 adds an explicitly enrolled authenticated private compute mesh and a local signed-release staging/rollback selector. Beta 2 adds opt-in remote model placement, read-only device/power capability reporting, and bounded classical quantum and neuron demonstrations. Beta 3 adds read-only health advisories, supervised coordinator process restart, operator-approved replacement of pending remote proposals, a fixed-prompt model performance observation, and reproducible source packaging. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
 
 ## Quick start
 
@@ -16,6 +16,12 @@ python3 server.py
 ```
 
 Open http://127.0.0.1:8766 in a browser on that same machine. Copy the per-launch session token printed in the terminal, keeping it private; paste it into the local console. Select an operation, review the exact proposal and digest, and explicitly approve it. Stop the server with Ctrl+C. Do not expose the service via a tunnel, port forwarding, reverse proxy or public interface.
+
+### Beta 3 — supervised resilient intelligence
+
+The bounded local monitor reports sustained pressure, runtime faults and an advisory 30-second extrapolation, never automatic host changes. The optional supervisor restarts a crashed coordinator with bounded backoff, fresh credentials and durable interruption recovery. A remote proposal can be replaced by one on a different eligible node before approval; the old proposal is cancelled and the replacement requires a fresh digest approval. No queued or running jobs are migrated. A fixed-prompt, allowlisted model benchmark reports one measured request (backend mock tested; live performance unverified). The deterministic source archive contains no state or credentials.
+
+See [Beta 3 resilience and packaging guide](BETA3-RESILIENCE.md) for setup, limits, and deployment instructions.
 
 ### Beta 2 — heterogeneous hybrid intelligence
 
@@ -108,11 +114,11 @@ Local dashboard ── authenticated same-origin HTTP ── API server
 |---|---|
 | Telemetry | CPU utilization from counter deltas, memory, root filesystem, visible process count, load, uptime, readable thermal zones. Unsupported metrics report unavailable. |
 | Runtime | One worker, up to four queued jobs, bounded proposal and retained job records. No shell execution or system configuration changes. |
-| Policy | Three strict capability types; canonical SHA-256 proposal digest, 120-second expiry, one-time approval, explicit cancellation. |
+| Policy | Strict typed capabilities; canonical SHA-256 proposal digest, 120-second expiry, one-time approval, explicit cancellation. |
 | Inference | Exact allowlisted installed Ollama identifiers, manual or opt-in adaptive model selection, bounded prompt and response. |
 | Adaptive plan | CPU-pressure duration cap; estimated-memory model filtering; concrete digest approval and fail-closed execution-time preflight. |
 | Audit | Local SQLite redacted events and checkpoints by default; optional volatile mode, no raw prompts or response text. |
-| Resilience | Restart interruption recovery, journal fail-closed admission, fixed resource-limited CPU subprocess, model circuit breaker. |
+| Resilience | Restart interruption recovery, journal fail-closed admission, fixed resource-limited CPU subprocess, model circuit breaker, read-only monitor and optional bounded supervisor. |
 | Interface | Local responsive web console; per-launch bearer token, host/origin checks, no external scripts. |
 
 ### Job lifecycle
@@ -139,12 +145,14 @@ All API calls require the local session bearer token. POST requires same-origin 
 | POST | /api/v2/jobs/{id}/approve | Submit proposal digest |
 | POST | /api/v2/jobs/{id}/cancel | Cancel with empty object |
 | GET | /api/v2/audit | Redacted event list, with durable status |
+| GET | /api/v2/watchdog | Bounded monitor samples, trend and fault advisories |
+| POST | /api/v2/jobs/{id}/replan | Replace pending remote proposal with fresh approval required (empty object) |
 | GET | /api/v2/health | Runtime health, journal status, worker and model cooldown |
 | GET | /api/v2/checkpoints | Recent redacted durable state checkpoints (no replay) |
 
 Plan request examples: kind mesh_model with request containing strategy and prompt (explicit dual opt-in); kind mesh_cpu with request containing milliseconds (explicitly enrolled nodes); kind cpu with request containing milliseconds; kind model with request containing strategy and prompt. The server generates the adaptive guard; clients cannot directly inject it into the standard proposal endpoint. The exact guard and parameters are included in the approved digest.
 
-Operation parameters: quantum_demo accepts circuit bell or ghz, integer shots 1–4096 and integer seed 0–2147483647; neuromorphic_demo accepts integer steps 10–500 and drive 0–100. sample_telemetry takes an empty object; cpu_trial takes integer milliseconds (100–1000); model_chat takes model and prompt strings (1–4000 characters for prompt). Approval covers the exact typed operation and parameters. All other capability types are rejected.
+Operation parameters: model_benchmark takes only an exact allowlisted model string under the model key; quantum_demo accepts circuit bell or ghz, integer shots 1–4096 and integer seed 0–2147483647; neuromorphic_demo accepts integer steps 10–500 and drive 0–100. sample_telemetry takes an empty object; cpu_trial takes integer milliseconds (100–1000); model_chat takes model and prompt strings (1–4000 characters for prompt). Approval covers the exact typed operation and parameters. All other capability types are rejected.
 
 ## Verification
 
@@ -152,9 +160,11 @@ Operation parameters: quantum_demo accepts circuit bell or ghz, integer shots 1�
 python3 -m unittest discover -s tests -v
 # optional JavaScript syntax check
 node --check web/app.js
+python3 tests/supervisor_smoke.py
+python3 tests/mesh_process_smoke.py
 ```
 
-Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. Alpha 3 adds 12 tests (38 GEN II total) covering actual subprocess execution and cancellation, fresh-worker recovery, real abrupt-process checkpoint recovery, journal privacy/locking/retention, redaction, failed journal approval and execution gates, model circuit cooldown and authenticated recovery API. All 38 Alpha tests pass; Beta 1 adds 15 automated tests (53 GEN II total) covering real authenticated TLS, rejection of wrong pins and unenrolled clients, routing and approval, live CPU subprocess, replay and expiry rejection, changed pressure/no substitution, and Ed25519 signature verification, tamper/path traversal rejection and rollback. Beta 2 adds 12 tests (65 GEN II total) for real mutual-TLS remote inference transport with a mock model adapter, dual opt-in, model placement strategy and power ranking, fail-closed pressure/profile checks, prompt redaction, PCI/power fixtures, Bell/GHZ distributions, neuron behavior and typed approval. All 65 pass; five GEN I tests also pass. A separate two-node CLI smoke ran independent loopback node processes and coordinator, authenticated them and completed an approved real CPU trial. This is not a physical multi-host or WAN deployment test. A separate real CLI server crash/restart smoke test verified persistent startup interruption recovery and no replay. JavaScript syntax and dashboard element IDs checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
+Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. Alpha 3 adds 12 tests (38 GEN II total) covering actual subprocess execution and cancellation, fresh-worker recovery, real abrupt-process checkpoint recovery, journal privacy/locking/retention, redaction, failed journal approval and execution gates, model circuit cooldown and authenticated recovery API. All 38 Alpha tests pass; Beta 1 adds 15 automated tests (53 GEN II total) covering real authenticated TLS, rejection of wrong pins and unenrolled clients, routing and approval, live CPU subprocess, replay and expiry rejection, changed pressure/no substitution, and Ed25519 signature verification, tamper/path traversal rejection and rollback. Beta 2 adds 12 tests (65 GEN II total) for real mutual-TLS remote inference transport with a mock model adapter, dual opt-in, model placement strategy and power ranking, fail-closed pressure/profile checks, prompt redaction, PCI/power fixtures, Bell/GHZ distributions, neuron behavior and typed approval. All 65 passed. Beta 3 adds 10 tests (75 GEN II total), covering bounded monitoring and missing samples, fault advisories, replacement proposal approval and rejection paths, fixed-prompt mock benchmark counters, and byte-identical source packaging. All 75 pass; five GEN I tests also pass. The actual supervisor process smoke confirms fresh credentials, durable interruption and no replay after an abrupt coordinator exit. A separate two-node CLI smoke ran independent loopback node processes and coordinator, authenticated them and completed an approved real CPU trial. This is not a physical multi-host or WAN deployment test. A separate real CLI server crash/restart smoke test verified persistent startup interruption recovery and no replay. JavaScript syntax and dashboard element IDs checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
 
 ## Known limitations and threat model
 
@@ -167,9 +177,11 @@ Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, 
 ## Proposed engineering milestones
 
 1. GEN II Alpha.2: implemented adaptive planning, model strategy, resource recheck, and optional browser test harness. Pending: run browser test on a functional Chromium installation, live installed-model validation, reproducible Linux VM build.
-2. GEN II Alpha.3: implemented redacted durable journal, restart interruption recovery, resource-limited fixed CPU process and model circuit breaker. Pending: cgroup/namespace isolation, service supervisor, power-loss tests and independent security review.
+2. GEN II Alpha.3: implemented redacted durable journal, restart interruption recovery, resource-limited fixed CPU process and model circuit breaker. Pending: cgroup/namespace isolation, OS-level service deployment, power-loss tests and independent security review.
 3. GEN II Beta.1: implemented limited authenticated remote CPU workload placement, opt-in explicit enrollment, signed release staging/selection and verified rollback. Pending: physical private-network validation, persistent node-side replay protection, signed packaging and service deployment/rollback, independent review.
 4. GEN II Beta.2: remote single-node model placement with dual opt-in, hardware hints and power-aware heuristic, fixed classical quantum and neuron demonstrations. Pending: actual model/backend tests, GPU/accelerator execution, energy/performance experiments and physical multi-host tests.
-5. Research track: hardware capability discovery, heterogeneous accelerator adapters, quantum and neuromorphic simulation interfaces; validate before making any performance claim.
+5. GEN II Beta.3: read-only trend and fault advisory monitor, opt-in bounded coordinator restart, consent-based remote proposal replacement, fixed-prompt performance observation and reproducible user-space source archive. Pending: live model benchmarks, independent security review, boot/service installation and system-level resilience.
+6. Next milestone: reproducible bootable Linux distribution prototype with isolated VM boot validation, no production readiness claim.
+7. Research track: hardware capability discovery, heterogeneous accelerator adapters, quantum and neuromorphic simulation interfaces; validate before making any performance claim.
 
 See the GEN I [technical whitepaper](../docs/QUENNE-NEXUS-OS-TECHNICAL-WHITEPAPER.md) and [engineering specifications](../docs/QUENNE-NEXUS-OS-ENGINEERING-SPECIFICATIONS.md) for the broader original research vision. This research beta implements only the subset documented above; no claim of conformance to all original specifications is made.
