@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from engine import Engine, OllamaAdapter, PolicyError
 from telemetry import Telemetry
+from planner import load_profiles, PlanningError
 
 ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),
@@ -18,10 +19,10 @@ ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.ht
 
 class NexusServer(ThreadingHTTPServer):
     daemon_threads = True
-    def __init__(self, port=8766, allowed_models=(), token=None, engine=None):
+    def __init__(self, port=8766, allowed_models=(), token=None, engine=None, profiles=None):
         self.token = token or secrets.token_urlsafe(24)
         self.telemetry = Telemetry()
-        self.engine = engine or Engine(self.telemetry, OllamaAdapter(allowed_models))
+        self.engine = engine or Engine(self.telemetry, OllamaAdapter(allowed_models), profiles=profiles)
         self.slots = threading.BoundedSemaphore(12)
         super().__init__(("127.0.0.1",port), Handler)
         actual = self.server_port
@@ -93,7 +94,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,mime,len(data)); self.wfile.write(data); return
             self._authorize()
             eng=self.server.engine
-            if path=="/api/v2/status": return self.reply({"version":"0.2.0-alpha.1","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-alpha-1"})
+            if path=="/api/v2/status": return self.reply({"version":"0.2.0-alpha.2","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-alpha-2"})
+            if path=="/api/v2/adaptive": return self.reply(eng.admission())
             if path=="/api/v2/telemetry": return self.reply(eng.telemetry.sample())
             if path=="/api/v2/jobs": return self.reply({"jobs":eng.list_jobs()})
             if path.startswith("/api/v2/jobs/"):
@@ -113,6 +115,9 @@ class Handler(BaseHTTPRequestHandler):
             if path=="/api/v2/jobs":
                 if set(data)!={"operation","parameters"}: raise PolicyError("Expected operation and parameters.")
                 return self.reply(eng.propose(data["operation"],data["parameters"]),201)
+            if path=="/api/v2/plan":
+                if set(data)!={"kind","request"}: raise PolicyError("Expected kind and request.")
+                return self.reply(eng.plan(data["kind"],data["request"]),201)
             parts=path.split("/")
             if len(parts)==6 and parts[1:4]==["api","v2","jobs"]:
                 if parts[5]=="approve":
@@ -130,9 +135,12 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port",type=int,default=8766)
     parser.add_argument("--allow-model",action="append",default=[],help="Exact locally installed Ollama model identifier; repeat to allow multiple. Verify model backend privacy separately.")
+    parser.add_argument("--model-profiles",help="Local JSON model resource/quality estimates. Optional; requires --allow-model.")
     args=parser.parse_args()
     if not 1024<=args.port<=65535: parser.error("Choose an unprivileged TCP port 1024–65535.")
-    with NexusServer(args.port,args.allow_model) as server:
+    try: profiles=load_profiles(args.model_profiles,set(args.allow_model))
+    except (OSError,ValueError,PlanningError) as exc: parser.error(str(exc))
+    with NexusServer(args.port,args.allow_model,profiles=profiles) as server:
         print(f"NEXUS GEN II Alpha: http://127.0.0.1:{server.server_port}\nLocal session token: {server.token}\nPaste the token into the console. Keep this terminal private. Ctrl+C to stop.",flush=True)
         try: server.serve_forever()
         except KeyboardInterrupt: pass
