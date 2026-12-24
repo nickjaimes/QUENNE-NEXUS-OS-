@@ -1,4 +1,5 @@
 """GEN II bounded policy service and job queue. No shell, root, or arbitrary tools."""
+import copy
 import hashlib
 import json
 import queue
@@ -7,6 +8,8 @@ import time
 import uuid
 from collections import deque
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+
+from planner import PlanningError, validate_profiles, cpu_plan, model_plan, recheck
 
 class PolicyError(Exception):
     def __init__(self, message, status=400):
@@ -66,8 +69,9 @@ def digest(operation, params):
 class Engine:
     """Single worker, 4 queue slots, explicit one-time approvals, redacted audit."""
     terminal = {"COMPLETED", "FAILED", "CANCELLED", "EXPIRED"}
-    def __init__(self, telemetry, adapter=None, clock=time.time):
+    def __init__(self, telemetry, adapter=None, clock=time.time, profiles=None):
         self.telemetry, self.adapter, self.clock = telemetry, adapter or OllamaAdapter(), clock
+        self.profiles = validate_profiles(profiles or {}, self.adapter.allowed)
         self.jobs, self.events = {}, deque(maxlen=128)
         self.queue = queue.Queue(maxsize=4)
         self.lock = threading.RLock()
@@ -88,10 +92,10 @@ class Engine:
                 self._event("approval_expired", job)
 
     def _public(self, j, show_result=False):
-        copy = {k:v for k,v in j.items() if k not in ("parameters","cancel","result")}
+        public = {k:v for k,v in j.items() if k not in ("parameters","cancel","result")}
         if show_result and "result" in j:
-            copy["result"] = j["result"]
-        return copy
+            public["result"] = j["result"]
+        return copy.deepcopy(public)
 
     def _validate(self, operation, params):
         if not isinstance(operation, str) or not isinstance(params, dict):
@@ -112,7 +116,43 @@ class Engine:
         raise PolicyError("Operation not in capability allowlist.", 403)
 
     def propose(self, operation, parameters):
-        params = self._validate(operation,parameters)
+        return self._create(operation,self._validate(operation,parameters))
+
+    def plan(self, kind, request):
+        """Create a concrete proposal, never execute or silently change it."""
+        if not isinstance(request,dict) or not isinstance(kind,str):
+            raise PolicyError("Expected plan kind and request object.")
+        try:
+            if kind == "cpu" and set(request)=={"milliseconds"}:
+                operation="cpu_trial"
+                params,guard=cpu_plan(self.telemetry.sample(),request["milliseconds"])
+            elif kind == "model" and set(request)=={"strategy","prompt"}:
+                if not isinstance(request["strategy"],str) or not isinstance(request["prompt"],str) or not 1<=len(request["prompt"])<=4000:
+                    raise PolicyError("Expected strategy and 1–4000 character prompt.")
+                if not self.profiles:
+                    raise PolicyError("Adaptive model routing requires configured profiles.",403)
+                try: installed=self.adapter.models()
+                except Exception: raise PolicyError("Allowlisted model inventory unavailable.",502)
+                model,guard=model_plan(self.telemetry.sample(),self.profiles,installed,request["strategy"])
+                operation="model_chat"; params={"model":model,"prompt":request["prompt"]}
+            else:
+                raise PolicyError("Unknown plan kind or invalid request fields.")
+        except PlanningError as exc:
+            raise PolicyError(str(exc),409)
+        params=self._validate(operation,params)
+        params["adaptive_guard"]=guard
+        job=self._create(operation,params)
+        return {"job":job,"parameters":copy.deepcopy(params)}
+
+    def admission(self):
+        with self.lock:
+            self._expire()
+            return {"queue_depth":self.queue.qsize(),"queue_capacity":4,
+                    "running":sum(j["state"] in ("RUNNING","CANCEL_REQUESTED") for j in self.jobs.values()),
+                    "pending":sum(j["state"]=="PROPOSED" for j in self.jobs.values()),
+                    "profiles":copy.deepcopy(self.profiles),"policy":"adaptive-v1"}
+
+    def _create(self, operation, params):
         with self.lock:
             self._expire()
             if sum(j["state"]=="PROPOSED" for j in self.jobs.values()) >= 16:
@@ -125,11 +165,12 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-alpha-1","summary":(
+                 "policy_version":"gen2-alpha-2","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
                  "cancel":threading.Event()}
+            if "adaptive_guard" in params: j["adaptive_plan"]=copy.deepcopy(params["adaptive_guard"])
             self.jobs[j["id"]] = j
             self._event("proposed",j)
             return self._public(j)
@@ -199,6 +240,10 @@ class Engine:
                     self._event("running",j)
                 try:
                     op = j["operation"]
+                    if "adaptive_guard" in params:
+                        recheck(self.telemetry.sample(),params["adaptive_guard"])
+                    if j["cancel"].is_set():
+                        raise PlanningError("Operation cancelled before execution.")
                     if op == "sample_telemetry": result = self.telemetry.sample()
                     elif op == "cpu_trial":
                         start = time.monotonic(); deadline = start + params["milliseconds"]/1000.0
@@ -217,6 +262,10 @@ class Engine:
                             j["state"]="CANCELLED"
                         else:
                             j["state"]="COMPLETED"; j["result"]=result
+                except PlanningError:
+                    with self.lock:
+                        j["state"]="CANCELLED" if j["cancel"].is_set() else "FAILED"
+                        if j["state"]=="FAILED": j["error"]="Adaptive preflight rejected changed conditions; create a new proposal."
                 except Exception:
                     # Deliberately redact raw exception and potentially sensitive upstream text.
                     with self.lock:
