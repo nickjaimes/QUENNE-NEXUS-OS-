@@ -9,6 +9,7 @@ import uuid
 from collections import deque
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 
+from resilience import cpu_trial, WorkerError
 from planner import PlanningError, validate_profiles, cpu_plan, model_plan, recheck
 
 class PolicyError(Exception):
@@ -69,10 +70,12 @@ def digest(operation, params):
 class Engine:
     """Single worker, 4 queue slots, explicit one-time approvals, redacted audit."""
     terminal = {"COMPLETED", "FAILED", "CANCELLED", "EXPIRED"}
-    def __init__(self, telemetry, adapter=None, clock=time.time, profiles=None):
+    def __init__(self, telemetry, adapter=None, clock=time.time, profiles=None, journal=None):
         self.telemetry, self.adapter, self.clock = telemetry, adapter or OllamaAdapter(), clock
         self.profiles = validate_profiles(profiles or {}, self.adapter.allowed)
         self.jobs, self.events = {}, deque(maxlen=128)
+        self.journal, self.storage_fault = journal, False
+        self.model_failures, self.model_cooldown_until = 0, 0.0
         self.queue = queue.Queue(maxsize=4)
         self.lock = threading.RLock()
         self.stop = threading.Event()
@@ -81,8 +84,39 @@ class Engine:
 
     def _event(self, action, job=None):
         # Do not log prompts, approval credentials, or model response text.
-        self.events.appendleft({"time": self.clock(), "event": action, "job_id": job["id"] if job else None,
-                                "operation": job["operation"] if job else None})
+        event={"time":self.clock(),"event":action,"job_id":job["id"] if job else None,
+               "operation":job["operation"] if job else None}
+        self.events.appendleft(event)
+        if self.journal is not None:
+            if self.storage_fault: return False
+            try: self.journal.append(event,job)
+            except Exception:
+                self.storage_fault=True
+                self.events.appendleft({"time":self.clock(),"event":"journal_fault","job_id":None,"operation":None})
+                return False
+        return True
+
+    def _require_ready(self):
+        if self.storage_fault or self.stop.is_set() or not self.worker.is_alive():
+            raise PolicyError("Runtime degraded; no new work accepted. Restart after investigating.",503)
+
+    def health(self):
+        with self.lock:
+            return {"worker_alive":self.worker.is_alive(),"accepting_work":not self.storage_fault and not self.stop.is_set() and self.worker.is_alive(),
+                    "durable":self.journal is not None and not self.storage_fault,
+                    "journal_configured":self.journal is not None,"storage_fault":self.storage_fault,
+                    "recovered_interrupted":self.journal.recovered if self.journal else 0,
+                    "model_consecutive_failures":self.model_failures,
+                    "model_cooldown_seconds":max(0,round(self.model_cooldown_until-time.monotonic(),1)),
+                    "cpu_worker":"resource-limited-subprocess"}
+
+    def checkpoints(self):
+        with self.lock:
+            if self.journal is None or self.storage_fault: return []
+            try: return self.journal.checkpoints()
+            except Exception:
+                self.storage_fault=True
+                return []
 
     def _expire(self):
         for job in self.jobs.values():
@@ -155,6 +189,7 @@ class Engine:
     def _create(self, operation, params):
         with self.lock:
             self._expire()
+            self._require_ready()
             if sum(j["state"]=="PROPOSED" for j in self.jobs.values()) >= 16:
                 raise PolicyError("Proposal capacity reached.",429)
             # Evict only terminal jobs; never erase work in flight.
@@ -165,14 +200,16 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-alpha-2","summary":(
+                 "policy_version":"gen2-alpha-3","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
                  "cancel":threading.Event()}
             if "adaptive_guard" in params: j["adaptive_plan"]=copy.deepcopy(params["adaptive_guard"])
             self.jobs[j["id"]] = j
-            self._event("proposed",j)
+            if not self._event("proposed",j):
+                del self.jobs[j["id"]]
+                raise PolicyError("Journal write failed; proposal rejected.",503)
             return self._public(j)
 
     def _get(self, job_id):
@@ -183,6 +220,7 @@ class Engine:
     def approve(self, job_id, supplied_digest):
         with self.lock:
             self._expire()
+            self._require_ready()
             j = self._get(job_id)
             if j["state"] != "PROPOSED":
                 raise PolicyError("Job is not awaiting approval.",409)
@@ -193,8 +231,10 @@ class Engine:
             if self.queue.full():
                 raise PolicyError("Job queue full; retry before approval expires.",429)
             j["state"] = "QUEUED"; j["approved_at"] = self.clock()
+            if not self._event("approved",j):
+                j["state"]="FAILED";j["parameters"]={};j["error"]="Journal failure before queueing."
+                raise PolicyError("Journal write failed; approval rejected.",503)
             self.queue.put_nowait(job_id)
-            self._event("approved",j)
             return self._public(j)
 
     def cancel(self, job_id):
@@ -225,6 +265,9 @@ class Engine:
 
     def audit(self):
         with self.lock:
+            if self.journal is not None and not self.storage_fault:
+                try: return self.journal.events()
+                except Exception: self.storage_fault=True
             return list(self.events)
 
     def _work(self):
@@ -237,7 +280,10 @@ class Engine:
                     if not j or j["state"] != "QUEUED": continue
                     j["state"] = "RUNNING"; j["started_at"] = self.clock()
                     params = dict(j["parameters"])
-                    self._event("running",j)
+                    if self.storage_fault or not self._event("running",j):
+                        j["state"]="FAILED";j["parameters"]={};j["error"]="Journal unavailable; execution not started."
+                        j["ended_at"]=self.clock()
+                        continue
                 try:
                     op = j["operation"]
                     if "adaptive_guard" in params:
@@ -246,22 +292,31 @@ class Engine:
                         raise PlanningError("Operation cancelled before execution.")
                     if op == "sample_telemetry": result = self.telemetry.sample()
                     elif op == "cpu_trial":
-                        start = time.monotonic(); deadline = start + params["milliseconds"]/1000.0
-                        n = 0
-                        # Bounded single-thread arithmetic; no process launch / no external data.
-                        while time.monotonic() < deadline and not j["cancel"].is_set():
-                            n += 1
-                        elapsed = time.monotonic()-start
-                        result = {"iterations":n,"elapsed_ms":round(elapsed*1000,2),
-                                  "iterations_per_second":round(n/elapsed) if elapsed > 0 else None,
-                                  "execution_mode":"measured_local","benchmark":"python-loop-demo",
-                                  "note":"Illustrative interpreter loop, not a comparable CPU ranking."}
-                    else: result = self.adapter.chat(params["model"],params["prompt"])
+                        result=cpu_trial(params["milliseconds"],j["cancel"])
+                    else:
+                        with self.lock:
+                            if time.monotonic()<self.model_cooldown_until:
+                                raise WorkerError("Model circuit open.")
+                        try:
+                            result=self.adapter.chat(params["model"],params["prompt"])
+                        except Exception:
+                            with self.lock:
+                                self.model_failures+=1
+                                if self.model_failures>=3:
+                                    self.model_cooldown_until=time.monotonic()+30
+                            raise
+                        else:
+                            with self.lock:
+                                self.model_failures=0;self.model_cooldown_until=0.0
                     with self.lock:
                         if j["cancel"].is_set():
                             j["state"]="CANCELLED"
                         else:
                             j["state"]="COMPLETED"; j["result"]=result
+                except WorkerError:
+                    with self.lock:
+                        j["state"]="CANCELLED" if j["cancel"].is_set() else "FAILED"
+                        if j["state"]=="FAILED": j["error"]="Worker failed or model circuit open; no automatic retry."
                 except PlanningError:
                     with self.lock:
                         j["state"]="CANCELLED" if j["cancel"].is_set() else "FAILED"
@@ -283,4 +338,10 @@ class Engine:
             for j in self.jobs.values():
                 if j["state"] not in self.terminal:
                     j["cancel"].set()
-        self.worker.join(timeout=.5)
+                    if j["state"] in ("PROPOSED","QUEUED"):
+                        j["state"]="CANCELLED";j["parameters"]={};j["ended_at"]=self.clock()
+                        self._event("cancelled_on_shutdown",j)
+        self.worker.join(timeout=1)
+        with self.lock:
+            if self.journal is not None:
+                self.journal.close()
