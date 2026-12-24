@@ -1,6 +1,6 @@
 "use strict";
 const $=id=>document.getElementById(id);
-let token="", active=false, pending=null, selected=null, generation=0, inFlight=false, proposing=false;
+let token="", active=false, pending=null, selected=null, generation=0, inFlight=false, proposing=false, reviewing=false;
 const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1)+"%":"Unavailable";
 const gib=n=>typeof n==="number"&&Number.isFinite(n)?(n/2**30).toFixed(1)+" GiB":"Unavailable";
 const set=(id,value)=>{$(id).textContent=value;};
@@ -42,12 +42,17 @@ async function refresh(){
   if(!active||inFlight)return;
   inFlight=true;const g=generation;
   try {
-    const [t,j,a,ad,h,c,m,hw]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints"),api("mesh"),api("hardware")]);
+    const [t,j,a,ad,h,c,m,hw,w]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints"),api("mesh"),api("hardware"),api("watchdog")]);
     if(g!==generation||!active)return;
-    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);renderMesh(m);renderHardware(hw);
-    if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);renderMesh(m);renderHardware(hw);renderWatchdog(w);
+    if(pending&&!reviewing){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state&&state!=="PROPOSED")clearProposal()}
     if(selected)await inspect();
   } finally {inFlight=false}
+}
+function renderWatchdog(w){
+  set("watchdogStatus",(w.monitor_alive?"Monitoring":"Monitor unavailable")+" · "+w.sample_count+" / 60 samples · advisory only");
+  set("watchdogTrends",Object.entries(w.forecasts).map(([k,v])=>k.replace("_percent","")+": "+fmt(v.projected_30s_percent)+" in 30s (heuristic)").join(" · ")||"No usable rising trend.");
+  records("watchdogAlerts",w.alerts,a=>{const row=el("div",undefined,"record");const info=el("div",a.severity.toUpperCase()+" · "+a.code);info.append(el("small",a.recommendation));row.append(info);return row},"No active advisories.");
 }
 function renderHardware(h){
   set("hwCpus",h.logical_cpus??"Unavailable");
@@ -88,23 +93,23 @@ function renderAdaptive(ad){
 }
 function clearProposal(){pending=null;$("proposal").hidden=true;set("proposalData","")}
 async function propose(operation,parameters,kind=null){
-  if(pending||proposing)throw Error("Resolve the existing proposal first.");
+  if(pending||proposing||reviewing)throw Error("Resolve the existing proposal first.");
   proposing=true;const g=generation;try{
   const result=kind?await api("plan",{kind,request:parameters}):{job:await api("jobs",{operation,parameters}),parameters};
   const job=result.job;parameters=result.parameters;operation=job.operation;
   if(g!==generation||!active)return;
-  pending={job,parameters};$("proposal").hidden=false;
+  pending={job,parameters};$("proposal").hidden=false;$("replan").hidden=!["mesh_cpu_trial","mesh_model_chat"].includes(job.operation);
   set("proposalData",JSON.stringify({operation,parameters,digest:job.digest,expires:new Date(job.expires_at*1000).toLocaleTimeString()},null,2));
   $("proposal").scrollIntoView({behavior:"smooth",block:"nearest"});
   notice("Proposal created. Nothing runs until you approve.");await refresh();
   }finally{proposing=false}
 }
 async function models(){
-  const list=$("models");list.replaceChildren();list.disabled=true;$("prompt").disabled=true;$("chatSubmit").disabled=true;
+  const list=$("models");list.replaceChildren();list.disabled=true;$("prompt").disabled=true;$("chatSubmit").disabled=true;$("modelBenchmark").disabled=true;
   try{const j=await api("models");
     for(const name of j.models){const o=el("option",name);o.value=name;list.append(o)}
     set("modelStatus",j.models.length?j.models.length+" explicitly allowlisted installed model(s). Offline status is unverified.":"No allowlisted installed models. Start the local backend and use --allow-model.");
-    if(j.models.length){list.disabled=false;$("prompt").disabled=false;$("chatSubmit").disabled=false}
+    if(j.models.length){list.disabled=false;$("prompt").disabled=false;$("chatSubmit").disabled=false;$("modelBenchmark").disabled=false}
   }catch(e){set("modelStatus",e.message)}
 }
 async function run(fn){try{await fn()}catch(e){notice(e.message||"Request failed.")}}
@@ -125,6 +130,17 @@ $("adaptCpu").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds
 $("adaptModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("adaptivePrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("strategy").value,prompt},"model");$("adaptivePrompt").value=""})};
 $("snapshot").onclick=()=>run(()=>propose("sample_telemetry",{}));
 $("chat").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("prompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose("model_chat",{model:$("models").value,prompt});$("prompt").value=""})};
-$("approve").onclick=()=>run(async()=>{if(!pending)return;const j=pending.job;$("approve").disabled=true;try{await api("jobs/"+j.id+"/approve",{digest:j.digest});selected=j.id;clearProposal();notice("Authorized and queued.");await refresh();await inspect()}finally{$("approve").disabled=false}});
-$("reject").onclick=()=>run(async()=>{if(!pending)return;await api("jobs/"+pending.job.id+"/cancel",{});clearProposal();notice("Proposal cancelled.");await refresh()});
+$("modelBenchmark").onclick=()=>run(()=>propose("model_benchmark",{model:$("models").value}));
+function reviewBusy(value){reviewing=value;for(const id of ["approve","reject","replan"])$(id).disabled=value}
+$("replan").onclick=()=>run(async()=>{
+  if(!pending||reviewing)return;const g=generation,id=pending.job.id;reviewBusy(true);
+  try{const {job,parameters}=await api("jobs/"+id+"/replan",{});
+    if(!active||g!==generation)return;
+    pending={job,parameters};$("proposal").hidden=false;
+    set("proposalData",JSON.stringify({operation:job.operation,parameters,digest:job.digest,replaces:id,expires:new Date(job.expires_at*1000).toLocaleTimeString()},null,2));
+    notice("Replacement proposed. Review and authorize the new digest; no job has run.");
+  }finally{reviewBusy(false);await refresh()}
+});
+$("approve").onclick=()=>run(async()=>{if(!pending||reviewing)return;const j=pending.job;reviewBusy(true);try{await api("jobs/"+j.id+"/approve",{digest:j.digest});selected=j.id;clearProposal();notice("Authorized and queued.");await refresh();await inspect()}finally{reviewBusy(false)}});
+$("reject").onclick=()=>run(async()=>{if(!pending||reviewing)return;reviewBusy(true);try{await api("jobs/"+pending.job.id+"/cancel",{});clearProposal();notice("Proposal cancelled.");await refresh()}finally{reviewBusy(false)}});
 setInterval(()=>{if(active)run(refresh)},2000);
