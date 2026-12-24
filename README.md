@@ -12,6 +12,10 @@ QUENNE NEXUS OS explores an AI-native Linux user-space architecture: local intel
 
 [QUENNE NEXUS OS — Technical Whitepaper, Revision 1.0](docs/QUENNE-NEXUS-OS-TECHNICAL-WHITEPAPER.md) · QRI-NEXUS-WP-001 · 24 December 2026. Comprehensive research architecture, subsystem specifications, threat model, test evidence, and stage-gated roadmap.
 
+## Engineering and technical specifications
+
+[QUENNE NEXUS OS — Engineering and Technical Specifications, Revision 1.0](docs/QUENNE-NEXUS-OS-ENGINEERING-SPECIFICATIONS.md) · QRI-NEXUS-ENG-001 · 24 December 2026. 104 traceable requirements, subsystem contracts, data and API specifications, security controls, verification criteria, and stage-gated engineering work packages.
+
 ## Quick start
 
 On Linux with Python 3.9+:
