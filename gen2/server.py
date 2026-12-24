@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from engine import Engine, OllamaAdapter, PolicyError
 from telemetry import Telemetry
 from planner import load_profiles, PlanningError
+from resilience import Journal, StorageError
 
 ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),
@@ -19,10 +20,10 @@ ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.ht
 
 class NexusServer(ThreadingHTTPServer):
     daemon_threads = True
-    def __init__(self, port=8766, allowed_models=(), token=None, engine=None, profiles=None):
+    def __init__(self, port=8766, allowed_models=(), token=None, engine=None, profiles=None, journal=None):
         self.token = token or secrets.token_urlsafe(24)
         self.telemetry = Telemetry()
-        self.engine = engine or Engine(self.telemetry, OllamaAdapter(allowed_models), profiles=profiles)
+        self.engine = engine or Engine(self.telemetry, OllamaAdapter(allowed_models), profiles=profiles,journal=journal)
         self.slots = threading.BoundedSemaphore(12)
         super().__init__(("127.0.0.1",port), Handler)
         actual = self.server_port
@@ -94,13 +95,19 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,mime,len(data)); self.wfile.write(data); return
             self._authorize()
             eng=self.server.engine
-            if path=="/api/v2/status": return self.reply({"version":"0.2.0-alpha.2","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-alpha-2"})
+            if path=="/api/v2/status": return self.reply({"version":"0.2.0-alpha.3","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-alpha-3"})
             if path=="/api/v2/adaptive": return self.reply(eng.admission())
             if path=="/api/v2/telemetry": return self.reply(eng.telemetry.sample())
             if path=="/api/v2/jobs": return self.reply({"jobs":eng.list_jobs()})
             if path.startswith("/api/v2/jobs/"):
                 return self.reply(eng.get_job(path.rsplit("/",1)[1]))
-            if path=="/api/v2/audit": return self.reply({"events":eng.audit(),"durable":False})
+            if path=="/api/v2/audit":
+                events=eng.audit()
+                return self.reply({"events":events,"durable":eng.health()["durable"]})
+            if path=="/api/v2/health": return self.reply(eng.health())
+            if path=="/api/v2/checkpoints":
+                checkpoints=eng.checkpoints()
+                return self.reply({"checkpoints":checkpoints,"durable":eng.health()["durable"],"replay_enabled":False})
             if path=="/api/v2/models":
                 try: return self.reply({"models":eng.adapter.models(),"offline_verified":False})
                 except Exception: return self.reply({"models":[],"error":"Allowlisted Ollama backend unavailable.","offline_verified":False},502)
@@ -136,12 +143,20 @@ def main():
     parser.add_argument("--port",type=int,default=8766)
     parser.add_argument("--allow-model",action="append",default=[],help="Exact locally installed Ollama model identifier; repeat to allow multiple. Verify model backend privacy separately.")
     parser.add_argument("--model-profiles",help="Local JSON model resource/quality estimates. Optional; requires --allow-model.")
+    parser.add_argument("--state-dir",default=str(Path.home()/".local/state/quenne-nexus/gen2"),
+                        help="Private local checkpoint/audit directory (default under home).")
+    parser.add_argument("--volatile",action="store_true",help="Disable persistent journal; session-only audit.")
     args=parser.parse_args()
     if not 1024<=args.port<=65535: parser.error("Choose an unprivileged TCP port 1024–65535.")
     try: profiles=load_profiles(args.model_profiles,set(args.allow_model))
     except (OSError,ValueError,PlanningError) as exc: parser.error(str(exc))
-    with NexusServer(args.port,args.allow_model,profiles=profiles) as server:
-        print(f"NEXUS GEN II Alpha: http://127.0.0.1:{server.server_port}\nLocal session token: {server.token}\nPaste the token into the console. Keep this terminal private. Ctrl+C to stop.",flush=True)
-        try: server.serve_forever()
-        except KeyboardInterrupt: pass
+    try: journal=None if args.volatile else Journal(args.state_dir)
+    except StorageError as exc: parser.error(str(exc))
+    try:
+        with NexusServer(args.port,args.allow_model,profiles=profiles,journal=journal) as server:
+            print(f"NEXUS GEN II Alpha: http://127.0.0.1:{server.server_port}\nLocal session token: {server.token}\nPaste the token into the console. Keep this terminal private. Ctrl+C to stop.",flush=True)
+            try: server.serve_forever()
+            except KeyboardInterrupt: pass
+    finally:
+        if journal is not None: journal.close()
 if __name__=="__main__": main()
