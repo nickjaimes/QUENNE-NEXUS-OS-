@@ -1,2 +1,63 @@
-# QUENNE-NEXUS-OS-
-Next-generation Linux-based Adaptive Hybrid Intelligence Operating System integrating local AI, distributed computing, intelligent security, self-healing architecture, and experimental quantum and photonic computing research.
+# QUENNE NEXUS OS
+### Adaptive Hybrid Intelligence Operating System
+**QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
+
+GEN I — FOUNDATION | v0.1.0 | Research prototype
+
+QUENNE NEXUS OS explores an AI-native Linux user-space architecture: local intelligence, governed resource coordination, privacy-preserving knowledge, and hybrid compute research. It is not a bootable OS or replacement Linux kernel.
+
+[Interactive research console](https://quenne-nexus-os.lemonyhoop4.chatgpt.site/) (private access may be required).
+
+## Quick start
+
+On Linux with Python 3.9+:
+
+```sh
+git clone https://github.com/nickjaimes/QUENNE-NEXUS-OS-.git
+cd QUENNE-NEXUS-OS-
+python3 server.py
+```
+
+Open **http://127.0.0.1:8765**. Stop with Ctrl+C. No sudo, additional pip dependencies, or changes to host security settings are required. Use separate [official Ollama Linux installation instructions](https://docs.ollama.com/linux), start Ollama on loopback, and install a model to enable NEXUS MIND. Model discovery and chat use locally installed models; local inference is implemented but has not been validated with a live model in this release environment.
+
+## Subsystems
+| Module | GEN I implementation |
+| --- | --- |
+| CORE | Read-only host telemetry in local mode; browser metadata otherwise |
+| MIND | Local Ollama discovery and chat |
+| ADAPT | Workload placement policy simulation |
+| SHIELD | Workspace confirmation and local activity audit, not antivirus |
+| HEAL | Workspace setting checkpoints and diagnostics, not system rollback |
+| MESH | Virtual node inventory and job allocation simulation |
+| MEMORY | AES-GCM browser vault; PBKDF2 passphrase derivation |
+| QUANTUM | Measurement sampling for four predefined two-qubit circuits |
+| PHOTON | Optical link budget calculator |
+| ECO | Workspace profiles and energy/cost estimates |
+| SENSE | Virtual threshold rule evaluation |
+| COMMAND | Restricted natural-language workspace command router |
+
+## Project layout
+
+- `server.py`: unprivileged loopback-only Python runtime and Ollama proxy.
+- `web/`: responsive research console.
+- `docs/ARCHITECTURE.md`: engineering specifications and security boundaries.
+- `docs/ROADMAP.md`: milestone-oriented research plan.
+- `tests/test_runtime.py`: automated loopback API smoke tests.
+
+## Testing
+
+```sh
+python3 -m unittest discover -s tests -v
+```
+
+Optional JavaScript syntax check with Node.js: `node --check web/app.js`.
+
+## Safety and privacy
+
+The runtime listens on loopback only, checks the host and origin, and restricts model proxy operations. It never executes arbitrary shell commands. Browser data is local to its origin and profile. Encrypted vault entries cannot be recovered if the passphrase or browser storage is lost. Audit records are not tamper-proof. No host-level security enforcement, real hardware scheduling, operating system recovery, or quantum/photonic devices are implemented. Do not expose the prototype to a network or use it as a production security control.
+
+## Licensing
+
+No license has been selected. Public visibility does not grant permission to reuse, modify, or redistribute the source beyond rights GitHub's terms provide. Licensing will be decided by the project owner.
+
+**Traditional systems manage computers. NEXUS researches how to coordinate computing intelligence.**
