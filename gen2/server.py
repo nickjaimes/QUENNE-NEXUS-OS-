@@ -15,6 +15,7 @@ from planner import load_profiles, PlanningError
 from resilience import Journal, StorageError
 from mesh import load_mesh, MeshError
 from hardware import Hardware
+from monitor import HealthMonitor
 
 ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),
@@ -31,6 +32,7 @@ class NexusServer(ThreadingHTTPServer):
         super().__init__(("127.0.0.1",port), Handler)
         actual = self.server_port
         self.hosts = {f"127.0.0.1:{actual}",f"localhost:{actual}"}
+        self.monitor=HealthMonitor(Telemetry(),self.engine)
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
             try: request.sendall(b"HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
@@ -43,6 +45,7 @@ class NexusServer(ThreadingHTTPServer):
         try: super().process_request_thread(request,client_address)
         finally: self.slots.release()
     def server_close(self):
+        if getattr(self,"monitor",None):self.monitor.close()
         self.engine.close()
         super().server_close()
 
@@ -98,7 +101,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,mime,len(data)); self.wfile.write(data); return
             self._authorize()
             eng=self.server.engine
-            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.2","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-2"})
+            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.3","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-3"})
+            if path=="/api/v2/watchdog":return self.reply(self.server.monitor.status())
             if path=="/api/v2/hardware":return self.reply(self.server.hardware.sample())
             if path=="/api/v2/mesh": return self.reply({"enabled":eng.mesh is not None,"nodes":eng.mesh.status() if eng.mesh else []})
             if path=="/api/v2/adaptive": return self.reply(eng.admission())
@@ -140,6 +144,9 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[5]=="approve":
                     if set(data)!={"digest"}: raise PolicyError("Expected proposal digest.")
                     return self.reply(eng.approve(parts[4],data["digest"]))
+                if parts[5]=="replan":
+                    if data:raise PolicyError("Replan requires empty object.")
+                    return self.reply(eng.replan(parts[4]),201)
                 if parts[5]=="cancel":
                     if data: raise PolicyError("Cancel takes an empty object.")
                     return self.reply(eng.cancel(parts[4]))
