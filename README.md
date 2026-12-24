@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+GEN II — ALPHA | v0.2.0-alpha.1 | Development branch
+
+**[GEN II Alpha — local runtime, console, setup and test guide](gen2/README.md)**. This branch adds measured telemetry, typed proposals with explicit approval, a bounded local job queue and optional model access. GEN I remains intact below and on `main`.
+
 GEN I — FOUNDATION | v0.1.0 | Research prototype
 
 QUENNE NEXUS OS explores an AI-native Linux user-space architecture: local intelligence, governed resource coordination, privacy-preserving knowledge, and hybrid compute research. It is not a bootable OS or replacement Linux kernel.
