@@ -42,12 +42,22 @@ async function refresh(){
   if(!active||inFlight)return;
   inFlight=true;const g=generation;
   try {
-    const [t,j,a,ad,h,c]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints")]);
+    const [t,j,a,ad,h,c,m]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints"),api("mesh")]);
     if(g!==generation||!active)return;
-    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);renderMesh(m);
     if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
     if(selected)await inspect();
   } finally {inFlight=false}
+}
+function renderMesh(m){
+  set("meshBadge",m.enabled?"Enrolled nodes":"Disabled");
+  $("meshDiscover").disabled=!m.enabled;
+  $("meshSubmit").disabled=!m.enabled;
+  records("meshNodes",m.nodes,n=>{
+    const row=el("div",undefined,"record");const info=el("div",n.id+" · "+(n.online===null?"Not checked":n.online?"Authenticated":"Unavailable"));
+    info.append(el("small",n.online?"CPU "+fmt(n.cpu_percent)+" · "+gib(n.available_memory_bytes)+" available · "+(n.busy?"Busy":"Idle"):"No authenticated telemetry"));
+    row.append(info,el("small",n.observed_at?new Date(n.observed_at*1000).toLocaleTimeString():"Not discovered"));return row
+  },m.enabled?"No enrolled nodes.":"Configure --mesh-config to enable.");
 }
 function renderHealth(h,c,durable){
   set("workerHealth",h.worker_alive?"Online":"Offline");
@@ -97,6 +107,8 @@ $("connect").addEventListener("submit",e=>{e.preventDefault();run(async()=>{
 $("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";$("adaptivePrompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
 $("refresh").onclick=()=>run(refresh);$("jobsRefresh").onclick=()=>run(refresh);$("modelsRefresh").onclick=()=>run(models);
 $("benchmark").onsubmit=e=>{e.preventDefault();run(()=>propose("cpu_trial",{milliseconds:Number($("ms").value)}))};
+$("meshDiscover").onclick=()=>run(async()=>{const g=generation;$("meshDiscover").disabled=true;try{const m=await api("mesh/discover",{});if(active&&g===generation)renderMesh(m)}finally{if(active&&g===generation)$("meshDiscover").disabled=false}});
+$("meshTrial").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("meshMs").value)},"mesh_cpu"))};
 $("adaptCpu").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("adaptMs").value)},"cpu"))};
 $("adaptModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("adaptivePrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("strategy").value,prompt},"model");$("adaptivePrompt").value=""})};
 $("snapshot").onclick=()=>run(()=>propose("sample_telemetry",{}));
