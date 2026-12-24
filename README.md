@@ -2,9 +2,9 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN II — ALPHA | v0.2.0-alpha.1 | Development branch
+GEN II — ALPHA | v0.2.0-alpha.2 | Development branch
 
-**[GEN II Alpha — local runtime, console, setup and test guide](gen2/README.md)**. This branch adds measured telemetry, typed proposals with explicit approval, a bounded local job queue and optional model access. GEN I remains intact below and on `main`.
+**[GEN II Alpha — local runtime, console, setup and test guide](gen2/README.md)**. This branch adds measured telemetry, typed proposals with explicit approval, a bounded local job queue and optional model access. Alpha 2 adds pressure-aware CPU workload planning, deterministic opt-in model routing, digest-bound adaptive guards and execution-time resource checks. 26 automated GEN II tests passed; real Ollama and browser validation remain pending. GEN I remains intact below and on `main`.
 
 GEN I — FOUNDATION | v0.1.0 | Research prototype
 
