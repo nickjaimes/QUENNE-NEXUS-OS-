@@ -1,12 +1,12 @@
-# QUENNE NEXUS OS — GEN II Alpha
+# QUENNE NEXUS OS — GEN II Beta 1
 
-**Version:** 0.2.0-alpha.3 · **Status:** experimental local user-space prototype
+**Version:** 0.2.0-beta.1 · **Status:** experimental local user-space prototype
 
-GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
+GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. Beta 1 adds an explicitly enrolled authenticated private compute mesh and a local signed-release staging/rollback selector. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
 
 ## Quick start
 
-Requirements: Python 3.9+ and a modern browser. Linux (physical or VM) is required for the resource-limited CPU worker and recommended for complete /proc and /sys telemetry. Linux is the supported platform for this Alpha. No Python packages, root access, or external AI service are required for the default mode.
+Requirements: Python 3.9+ and a modern browser. Linux (physical or VM) is required for the resource-limited CPU worker and recommended for complete /proc and /sys telemetry. Linux is the supported platform for this research beta. No Python packages, root access, or external AI service are required for the default mode.
 
 From the repository root:
 
@@ -16,6 +16,12 @@ python3 server.py
 ```
 
 Open http://127.0.0.1:8766 in a browser on that same machine. Copy the per-launch session token printed in the terminal, keeping it private; paste it into the local console. Select an operation, review the exact proposal and digest, and explicitly approve it. Stop the server with Ctrl+C. Do not expose the service via a tunnel, port forwarding, reverse proxy or public interface.
+
+### Beta 1 — trusted compute mesh
+
+Disabled by default. The local coordinator UI stays bound to 127.0.0.1. A separate `mesh_node.py` service accepts only fixed resource-limited CPU trials (100–1000 ms), not shell commands, arbitrary code, remote model prompts, or file access. All participating machines must be deliberately enrolled by their operator. No automatic network discovery, Internet endpoints, or wildcard bind. One active task per node, up to four explicitly configured nodes per coordinator, one dispatched job at a time. Nodes are selected by feasible duration, then measured CPU load, then node ID. Each proposed task fixes the destination certificate fingerprint and duration in the approved digest. The node independently rechecks CPU pressure before launch; no fallback or automatic retry. Reported remote measurements are trusted-node reports, not independently attested.
+
+See [Beta 1 mesh and signed release deployment guide](BETA1-DEPLOYMENT.md) for certificate creation, configuration, isolation, limitations, and staging/rollback instructions.
 
 ### Alpha 3 — resilience and recovery
 
@@ -112,6 +118,8 @@ All API calls require the local session bearer token. POST requires same-origin 
 | Method | Path | Purpose |
 |---|---|---|
 | GET | /api/v2/status | Version and operating mode |
+| GET | /api/v2/mesh | Configured nodes and last observed status (no network request) |
+| POST | /api/v2/mesh/discover | Explicitly probe enrolled nodes (empty JSON object) |
 | GET | /api/v2/telemetry | Read measured telemetry |
 | GET | /api/v2/adaptive | Queue occupancy, current worker/proposal counts and configured profiles |
 | POST | /api/v2/plan | Plan a concrete job with kind and request; returns job and review parameters |
@@ -125,7 +133,7 @@ All API calls require the local session bearer token. POST requires same-origin 
 | GET | /api/v2/health | Runtime health, journal status, worker and model cooldown |
 | GET | /api/v2/checkpoints | Recent redacted durable state checkpoints (no replay) |
 
-Plan request examples: kind cpu with request containing milliseconds; kind model with request containing strategy and prompt. The server generates the adaptive guard; clients cannot directly inject it into the standard proposal endpoint. The exact guard and parameters are included in the approved digest.
+Plan request examples: kind mesh_cpu with request containing milliseconds (explicitly enrolled nodes); kind cpu with request containing milliseconds; kind model with request containing strategy and prompt. The server generates the adaptive guard; clients cannot directly inject it into the standard proposal endpoint. The exact guard and parameters are included in the approved digest.
 
 Operation parameters: sample_telemetry takes an empty object; cpu_trial takes integer milliseconds (100–1000); model_chat takes model and prompt strings (1–4000 characters for prompt). Approval covers the exact typed operation and parameters. All other capability types are rejected.
 
@@ -137,7 +145,7 @@ python3 -m unittest discover -s tests -v
 node --check web/app.js
 ```
 
-Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. Alpha 3 adds 12 tests (38 GEN II total) covering actual subprocess execution and cancellation, fresh-worker recovery, real abrupt-process checkpoint recovery, journal privacy/locking/retention, redaction, failed journal approval and execution gates, model circuit cooldown and authenticated recovery API. All 38 pass; five GEN I tests also pass. A separate real CLI server crash/restart smoke test verified persistent startup interruption recovery and no replay. JavaScript syntax and dashboard element IDs checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
+Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. Alpha 3 adds 12 tests (38 GEN II total) covering actual subprocess execution and cancellation, fresh-worker recovery, real abrupt-process checkpoint recovery, journal privacy/locking/retention, redaction, failed journal approval and execution gates, model circuit cooldown and authenticated recovery API. All 38 Alpha tests pass; Beta 1 adds 15 automated tests (53 GEN II total) covering real authenticated TLS, rejection of wrong pins and unenrolled clients, routing and approval, live CPU subprocess, replay and expiry rejection, changed pressure/no substitution, and Ed25519 signature verification, tamper/path traversal rejection and rollback. All 53 pass; five GEN I tests also pass. A separate two-node CLI smoke ran independent loopback node processes and coordinator, authenticated them and completed an approved real CPU trial. This is not a physical multi-host or WAN deployment test. A separate real CLI server crash/restart smoke test verified persistent startup interruption recovery and no replay. JavaScript syntax and dashboard element IDs checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
 
 ## Known limitations and threat model
 
@@ -145,13 +153,13 @@ Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, 
 - Jobs and output are retained in process memory, not encrypted storage. Redaction is limited to the audit/list interfaces; individual model results are visible to authorized clients. Restart clears in-memory job parameters and results; redacted journal events and checkpoints remain when enabled.
 - Telemetry describes visible kernel/filesystem counters, which may reflect a host or namespace rather than the limits of a container. CPU percentage requires two samples. macOS lacks the Linux-specific sources.
 - Default mode performs local measurements without calling Ollama. The optional adapter has per-socket timeouts and size limits, not a guarantee of backend resource consumption or absolute wall-clock deadline.
-- Not yet bootable, no privileged process management, autonomous self-healing, distributed execution, hardware accelerator integration, quantum/photonic computation, or formal isolation of untrusted jobs.
+- Not yet bootable, no privileged process management, autonomous self-healing, distributed model inference, hardware accelerator integration, quantum/photonic computation, or formal isolation of untrusted jobs.
 
 ## Proposed engineering milestones
 
 1. GEN II Alpha.2: implemented adaptive planning, model strategy, resource recheck, and optional browser test harness. Pending: run browser test on a functional Chromium installation, live installed-model validation, reproducible Linux VM build.
 2. GEN II Alpha.3: implemented redacted durable journal, restart interruption recovery, resource-limited fixed CPU process and model circuit breaker. Pending: cgroup/namespace isolation, service supervisor, power-loss tests and independent security review.
-3. GEN II Beta: signed update/rollback and recovery testing, then authenticated peer scheduling in isolated test networks.
+3. GEN II Beta.1: implemented limited authenticated remote CPU workload placement, opt-in explicit enrollment, signed release staging/selection and verified rollback. Pending: physical private-network validation, distributed inference, persistent node-side replay protection, signed packaging and service deployment/rollback, independent review.
 4. Research track: hardware capability discovery, heterogeneous accelerator adapters, quantum and neuromorphic simulation interfaces; validate before making any performance claim.
 
-See the GEN I [technical whitepaper](../docs/QUENNE-NEXUS-OS-TECHNICAL-WHITEPAPER.md) and [engineering specifications](../docs/QUENNE-NEXUS-OS-ENGINEERING-SPECIFICATIONS.md) for the broader original research vision. This Alpha implements only the subset documented above; no claim of conformance to all original specifications is made.
+See the GEN I [technical whitepaper](../docs/QUENNE-NEXUS-OS-TECHNICAL-WHITEPAPER.md) and [engineering specifications](../docs/QUENNE-NEXUS-OS-ENGINEERING-SPECIFICATIONS.md) for the broader original research vision. This research beta implements only the subset documented above; no claim of conformance to all original specifications is made.
