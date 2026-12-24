@@ -42,18 +42,26 @@ async function refresh(){
   if(!active||inFlight)return;
   inFlight=true;const g=generation;
   try {
-    const [t,j,a]=await Promise.all([api("telemetry"),api("jobs"),api("audit")]);
+    const [t,j,a,ad]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive")]);
     if(g!==generation||!active)return;
-    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);
     if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
     if(selected)await inspect();
   } finally {inFlight=false}
 }
+function renderAdaptive(ad){
+  const count=Object.keys(ad.profiles).length;
+  set("queueDepth",ad.queue_depth+" / "+ad.queue_capacity);set("running",ad.running);
+  set("pendingCount",ad.pending);set("profileCount",count);
+  $("adaptiveSubmit").disabled=!count;
+  set("profileStatus",count?count+" profile(s) configured; installed inventory checked at planning time.":"Configure --model-profiles and --allow-model to enable adaptive inference.");
+}
 function clearProposal(){pending=null;$("proposal").hidden=true;set("proposalData","")}
-async function propose(operation,parameters){
+async function propose(operation,parameters,kind=null){
   if(pending||proposing)throw Error("Resolve the existing proposal first.");
   proposing=true;const g=generation;try{
-  const job=await api("jobs",{operation,parameters});
+  const result=kind?await api("plan",{kind,request:parameters}):{job:await api("jobs",{operation,parameters}),parameters};
+  const job=result.job;parameters=result.parameters;operation=job.operation;
   if(g!==generation||!active)return;
   pending={job,parameters};$("proposal").hidden=false;
   set("proposalData",JSON.stringify({operation,parameters,digest:job.digest,expires:new Date(job.expires_at*1000).toLocaleTimeString()},null,2));
@@ -75,9 +83,11 @@ $("connect").addEventListener("submit",e=>{e.preventDefault();run(async()=>{
   try{const s=await api("status");active=true;generation++;$("login").hidden=true;$("workspace").hidden=false;set("connection","Local session");$("connection").classList.remove("offline");set("modelStatus",s.ollama_enabled?"Loading allowlisted models…":"Ollama disabled at startup.");notice("Connected.");await refresh();await models()}
   catch(err){$("disconnect").click();set("loginStatus",err.message)}
 })});
-$("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
+$("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";$("adaptivePrompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
 $("refresh").onclick=()=>run(refresh);$("jobsRefresh").onclick=()=>run(refresh);$("modelsRefresh").onclick=()=>run(models);
 $("benchmark").onsubmit=e=>{e.preventDefault();run(()=>propose("cpu_trial",{milliseconds:Number($("ms").value)}))};
+$("adaptCpu").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("adaptMs").value)},"cpu"))};
+$("adaptModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("adaptivePrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("strategy").value,prompt},"model");$("adaptivePrompt").value=""})};
 $("snapshot").onclick=()=>run(()=>propose("sample_telemetry",{}));
 $("chat").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("prompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose("model_chat",{model:$("models").value,prompt});$("prompt").value=""})};
 $("approve").onclick=()=>run(async()=>{if(!pending)return;const j=pending.job;$("approve").disabled=true;try{await api("jobs/"+j.id+"/approve",{digest:j.digest});selected=j.id;clearProposal();notice("Authorized and queued.");await refresh();await inspect()}finally{$("approve").disabled=false}});
