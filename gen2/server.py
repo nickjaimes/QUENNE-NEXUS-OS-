@@ -14,6 +14,7 @@ from telemetry import Telemetry
 from planner import load_profiles, PlanningError
 from resilience import Journal, StorageError
 from mesh import load_mesh, MeshError
+from hardware import Hardware
 
 ROOT = Path(__file__).resolve().parent / "web"
 ASSETS = {"/":("index.html","text/html; charset=utf-8"),"/index.html":("index.html","text/html; charset=utf-8"),
@@ -24,6 +25,7 @@ class NexusServer(ThreadingHTTPServer):
     def __init__(self, port=8766, allowed_models=(), token=None, engine=None, profiles=None, journal=None, mesh=None):
         self.token = token or secrets.token_urlsafe(24)
         self.telemetry = Telemetry()
+        self.hardware=Hardware()
         self.engine = engine or Engine(self.telemetry, OllamaAdapter(allowed_models), profiles=profiles,journal=journal,mesh=mesh)
         self.slots = threading.BoundedSemaphore(12)
         super().__init__(("127.0.0.1",port), Handler)
@@ -96,7 +98,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,mime,len(data)); self.wfile.write(data); return
             self._authorize()
             eng=self.server.engine
-            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.1","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-1"})
+            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.2","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-2"})
+            if path=="/api/v2/hardware":return self.reply(self.server.hardware.sample())
             if path=="/api/v2/mesh": return self.reply({"enabled":eng.mesh is not None,"nodes":eng.mesh.status() if eng.mesh else []})
             if path=="/api/v2/adaptive": return self.reply(eng.admission())
             if path=="/api/v2/telemetry": return self.reply(eng.telemetry.sample())
