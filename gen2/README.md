@@ -1,8 +1,8 @@
 # QUENNE NEXUS OS — GEN II Alpha
 
-**Version:** 0.2.0-alpha.1 · **Status:** experimental local user-space prototype
+**Version:** 0.2.0-alpha.2 · **Status:** experimental local user-space prototype
 
-GEN II moves from the GEN I concept console toward measured, policy-governed execution. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
+GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
 
 ## Quick start
 
@@ -25,7 +25,37 @@ Provision Ollama separately, verify its privacy and network settings, and select
 python3 server.py --allow-model YOUR_INSTALLED_MODEL
 ```
 
-Repeat the flag to allow multiple installed models. The adapter uses the fixed loopback endpoint 127.0.0.1:11434, with proxies disabled and no redirects. Model names must match the allowlist and installed inventory. A loopback endpoint alone does not establish that the model backend is offline, so do not send sensitive data unless the backend's behavior is independently verified. The Alpha does not automatically download models or select a remote provider. Model routing is presently explicit selection, not autonomous optimization.
+Repeat the flag to allow multiple installed models. The adapter uses the fixed loopback endpoint 127.0.0.1:11434, with proxies disabled and no redirects. Model names must match the allowlist and installed inventory. A loopback endpoint alone does not establish that the model backend is offline, so do not send sensitive data unless the backend's behavior is independently verified. The Alpha does not automatically download models or select a remote provider. Manual selection is still available; adaptive routing is opt-in and uses the profiles described below.
+
+### Adaptive workload planner (Alpha 2)
+
+The dashboard can plan a bounded CPU trial from the measured CPU utilization, or choose one installed, explicitly allowlisted and profiled model. Adaptive planning creates a concrete proposal; it does not dispatch an inference or CPU trial until the operator approves the exact digest. The runtime checks pressure again immediately before execution. If conditions changed, the job fails without choosing an unapproved model or changing the approved duration. Manual Alpha 1 operations still exist and do not use these adaptive gates.
+
+For adaptive CPU trials the conservative, experimental duration cap is:
+
+| Observed utilization | Maximum trial |
+|---|---:|
+| 0–49.99% | 1000 ms |
+| 50–74.99% | 250 ms |
+| 75–89.99% | 100 ms |
+| 90% or higher, unavailable | Defer |
+
+The requested maximum is reduced to the cap when needed. For model routing, the maximum estimated model memory is reported available memory minus a reserve of the greater of 1 GiB and 20% of reported total memory. CPU at 90% or higher (or unknown) also defers adaptive inference. These are heuristics, not OS enforcement; the host memory readings may differ from container limits.
+
+To enable model routing, create a local JSON file with exact installed model names and your own conservative memory estimates and relative quality ranks (1–5). For example, the following **fictional identifiers and illustrative estimates** are only a schema example; replace them with validated values, not universal recommendations:
+
+```json
+{
+  "example-small:1": {"estimated_memory_mib": 2048, "quality_rank": 2},
+  "example-large:1": {"estimated_memory_mib": 6144, "quality_rank": 5}
+}
+```
+
+```sh
+python3 server.py --allow-model YOUR_MODEL_1 --allow-model YOUR_MODEL_2 --model-profiles profiles.json
+```
+
+All profile identifiers must be explicitly allowlisted. Selection uses installed inventory, memory estimates and configured quality ranks. Fast chooses smallest estimated memory (not benchmarked latency); Quality chooses highest rank; Balanced minimizes estimated MiB minus 2048 times rank. Ties are deterministic. If no eligible model fits, the planner declines. It neither measures actual model speed/quality nor guarantees the model fits GPU memory. Backend privacy is still unverified.
 
 ## Architecture
 
@@ -49,7 +79,8 @@ Local dashboard ── authenticated same-origin HTTP ── API server
 | Telemetry | CPU utilization from counter deltas, memory, root filesystem, visible process count, load, uptime, readable thermal zones. Unsupported metrics report unavailable. |
 | Runtime | One worker, up to four queued jobs, bounded proposal and retained job records. No shell execution or system configuration changes. |
 | Policy | Three strict capability types; canonical SHA-256 proposal digest, 120-second expiry, one-time approval, explicit cancellation. |
-| Inference | Exact allowlisted installed Ollama identifiers, explicit model selection, bounded prompt and response; opt-in only. |
+| Inference | Exact allowlisted installed Ollama identifiers, manual or opt-in adaptive model selection, bounded prompt and response. |
+| Adaptive plan | CPU-pressure duration cap; estimated-memory model filtering; concrete digest approval and fail-closed execution-time preflight. |
 | Audit | In-memory redacted state-transition events, no raw prompts or response text in audit. |
 | Interface | Local responsive web console; per-launch bearer token, host/origin checks, no external scripts. |
 
@@ -65,6 +96,8 @@ All API calls require the local session bearer token. POST requires same-origin 
 |---|---|---|
 | GET | /api/v2/status | Version and operating mode |
 | GET | /api/v2/telemetry | Read measured telemetry |
+| GET | /api/v2/adaptive | Queue occupancy, current worker/proposal counts and configured profiles |
+| POST | /api/v2/plan | Plan a concrete job with kind and request; returns job and review parameters |
 | GET | /api/v2/models | Installed, explicitly allowlisted model names |
 | GET | /api/v2/jobs | Job list, without results or parameters |
 | POST | /api/v2/jobs | Propose an operation with operation and parameters |
@@ -72,6 +105,8 @@ All API calls require the local session bearer token. POST requires same-origin 
 | POST | /api/v2/jobs/{id}/approve | Submit proposal digest |
 | POST | /api/v2/jobs/{id}/cancel | Cancel with empty object |
 | GET | /api/v2/audit | Redacted volatile event list |
+
+Plan request examples: kind cpu with request containing milliseconds; kind model with request containing strategy and prompt. The server generates the adaptive guard; clients cannot directly inject it into the standard proposal endpoint. The exact guard and parameters are included in the approved digest.
 
 Operation parameters: sample_telemetry takes an empty object; cpu_trial takes integer milliseconds (100–1000); model_chat takes model and prompt strings (1–4000 characters for prompt). Approval covers the exact typed operation and parameters. All other capability types are rejected.
 
@@ -83,7 +118,7 @@ python3 -m unittest discover -s tests -v
 node --check web/app.js
 ```
 
-Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Live Ollama integration and browser end-to-end behavior have not been validated.
+Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. All 26 pass; five GEN I tests also pass. JavaScript syntax checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
 
 ## Known limitations and threat model
 
@@ -95,7 +130,7 @@ Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, 
 
 ## Proposed engineering milestones
 
-1. GEN II Alpha.2: reproducible Linux VM test environment, automated browser tests, live installed-model validation and transparent model-selection strategy.
+1. GEN II Alpha.2: implemented adaptive planning, model strategy, resource recheck, and optional browser test harness. Pending: run browser test on a functional Chromium installation, live installed-model validation, reproducible Linux VM build.
 2. GEN II Alpha.3: cgroup-backed isolated execution with explicit resource budgets and durable audit, after threat modeling and fail-safe validation.
 3. GEN II Beta: signed update/rollback and recovery testing, then authenticated peer scheduling in isolated test networks.
 4. Research track: hardware capability discovery, heterogeneous accelerator adapters, quantum and neuromorphic simulation interfaces; validate before making any performance claim.
