@@ -1,6 +1,8 @@
 # GEN II Beta 1 — trusted compute mesh and release selection
 
-**Version:** 0.2.0-beta.1 | Experimental Linux user-space research software
+**Historical foundation version:** 0.2.0-beta.1 | Experimental Linux user-space research software
+
+For the opt-in remote inference extension in Beta 2, see [Beta 2 heterogeneous research guide](BETA2-HETEROGENEOUS.md). The CPU-only enrollment below remains valid and remote inference remains disabled unless explicitly configured.
 
 ## Trust boundary
 
