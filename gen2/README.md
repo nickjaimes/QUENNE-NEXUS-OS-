@@ -1,12 +1,12 @@
 # QUENNE NEXUS OS — GEN II Alpha
 
-**Version:** 0.2.0-alpha.2 · **Status:** experimental local user-space prototype
+**Version:** 0.2.0-alpha.3 · **Status:** experimental local user-space prototype
 
-GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
+GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
 
 ## Quick start
 
-Requirements: Python 3.9+ and a modern browser. Linux (physical or VM) is recommended for complete /proc and /sys telemetry. No Python packages, root access, or external AI service are required for the default mode.
+Requirements: Python 3.9+ and a modern browser. Linux (physical or VM) is required for the resource-limited CPU worker and recommended for complete /proc and /sys telemetry. Linux is the supported platform for this Alpha. No Python packages, root access, or external AI service are required for the default mode.
 
 From the repository root:
 
@@ -16,6 +16,22 @@ python3 server.py
 ```
 
 Open http://127.0.0.1:8766 in a browser on that same machine. Copy the per-launch session token printed in the terminal, keeping it private; paste it into the local console. Select an operation, review the exact proposal and digest, and explicitly approve it. Stop the server with Ctrl+C. Do not expose the service via a tunnel, port forwarding, reverse proxy or public interface.
+
+### Alpha 3 — resilience and recovery
+
+The CLI enables a local SQLite journal by default at `~/.local/state/quenne-nexus/gen2`. To use a different trusted private directory:
+
+```sh
+python3 server.py --state-dir "$HOME/.local/state/quenne-test"
+```
+
+Use `--volatile` to opt out of disk persistence. State directories must be owned by the operator and private (0700), with one running instance per directory; journal files are 0600. The research tool uses a local file lock, SQLite transactions, full synchronous mode and bounded logical retention (2,048 events; 256 recent checkpoints plus any live records). These are not encrypted or tamper-proof logs, and logical retention does not securely erase SQLite pages or backups.
+
+- **Checkpoint recovery:** each successful journal transition writes a redacted event and job checkpoint transactionally. Only ID, operation category, state and timestamps are retained; no prompts, model names, results, approval digest or authorization token. On startup, previously PROPOSED, QUEUED, RUNNING or CANCEL_REQUESTED checkpoints become INTERRUPTED and are visible in the recovery panel. The runtime never reloads their parameters or replays their approvals. A new proposal and approval are required.
+- **Fail closed:** if a journal read/write fails, admission and approval are blocked; if the RUNNING checkpoint cannot be recorded, execution does not start. Work already dispatched can finish, and its outcome may not have been recorded if storage failed. Investigate and restart; the program does not attempt to repair disks or delete a broken database. An unreadable journal blocks startup.
+- **CPU subprocess:** approved trials launch a fixed trusted Python script with no shell, 2 s CPU limit, 256 MiB virtual address-space limit, disabled core/filesize output, 5 s parent wall timeout, and cancellation via child termination. Each trial gets a fresh process. This is fault containment for this workload, not isolation against malicious code; no cgroups, namespaces, seccomp, network filtering or arbitrary scripts.
+- **Model circuit breaker:** after three consecutive backend job failures, execution is deferred for 30 s. A subsequent separately approved request can test recovery; successful inference resets the counter. No automatic retry or model substitution. Manual model inventory checks are independent. This is process-local and resets on restart.
+- **Health dashboard:** worker status, journal health, interrupted checkpoint count and model cooldown; security audit and recent checkpoint list are authenticated like existing APIs.
 
 ### Optional configured model interface
 
@@ -69,7 +85,7 @@ Local dashboard ── authenticated same-origin HTTP ── API server
                                                                      │
                                                      bounded FIFO job queue
                                                                      │
-                                                      single worker + audit
+                                                      single worker + durable redacted audit
                                                        │              │
                                                  CPU trial      opt-in Ollama
 ```
@@ -81,12 +97,13 @@ Local dashboard ── authenticated same-origin HTTP ── API server
 | Policy | Three strict capability types; canonical SHA-256 proposal digest, 120-second expiry, one-time approval, explicit cancellation. |
 | Inference | Exact allowlisted installed Ollama identifiers, manual or opt-in adaptive model selection, bounded prompt and response. |
 | Adaptive plan | CPU-pressure duration cap; estimated-memory model filtering; concrete digest approval and fail-closed execution-time preflight. |
-| Audit | In-memory redacted state-transition events, no raw prompts or response text in audit. |
+| Audit | Local SQLite redacted events and checkpoints by default; optional volatile mode, no raw prompts or response text. |
+| Resilience | Restart interruption recovery, journal fail-closed admission, fixed resource-limited CPU subprocess, model circuit breaker. |
 | Interface | Local responsive web console; per-launch bearer token, host/origin checks, no external scripts. |
 
 ### Job lifecycle
 
-PROPOSED → QUEUED → RUNNING → COMPLETED or FAILED. Proposals may EXPIRE or be CANCELLED. In-flight cancellation is cooperative; an Ollama request may continue at the backend until it returns. Cancelled queued entries can occupy slots until the worker drains them. CPU trials measure a short Python loop, not a hardware benchmark or scheduler.
+PROPOSED → QUEUED → RUNNING → COMPLETED or FAILED. Proposals may EXPIRE or be CANCELLED. In-flight cancellation is cooperative; an Ollama request may continue at the backend until it returns. Cancelled queued entries can occupy slots until the worker drains them. CPU trials measure a short Python loop in a resource-limited subprocess, not a hardware benchmark or scheduler. On restart, prior active durable checkpoints are marked INTERRUPTED, never restored as executable jobs.
 
 ### API
 
@@ -104,7 +121,9 @@ All API calls require the local session bearer token. POST requires same-origin 
 | GET | /api/v2/jobs/{id} | Inspect state and result |
 | POST | /api/v2/jobs/{id}/approve | Submit proposal digest |
 | POST | /api/v2/jobs/{id}/cancel | Cancel with empty object |
-| GET | /api/v2/audit | Redacted volatile event list |
+| GET | /api/v2/audit | Redacted event list, with durable status |
+| GET | /api/v2/health | Runtime health, journal status, worker and model cooldown |
+| GET | /api/v2/checkpoints | Recent redacted durable state checkpoints (no replay) |
 
 Plan request examples: kind cpu with request containing milliseconds; kind model with request containing strategy and prompt. The server generates the adaptive guard; clients cannot directly inject it into the standard proposal endpoint. The exact guard and parameters are included in the approved digest.
 
@@ -118,12 +137,12 @@ python3 -m unittest discover -s tests -v
 node --check web/app.js
 ```
 
-Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. All 26 pass; five GEN I tests also pass. JavaScript syntax checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
+Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, one-time digest approval, expiry, capacity, cooperative cancellation, measured CPU execution, mock model inventory and response, audit redaction, HTTP authentication/origin checks, static asset isolation and API lifecycle. Alpha 2 adds 12 tests (26 GEN II total), including strategy ordering, resource pressure, changed-condition rejection without fallback, injected guard rejection, model mock execution, capacity status, and authenticated adaptive API lifecycle. Alpha 3 adds 12 tests (38 GEN II total) covering actual subprocess execution and cancellation, fresh-worker recovery, real abrupt-process checkpoint recovery, journal privacy/locking/retention, redaction, failed journal approval and execution gates, model circuit cooldown and authenticated recovery API. All 38 pass; five GEN I tests also pass. A separate real CLI server crash/restart smoke test verified persistent startup interruption recovery and no replay. JavaScript syntax and dashboard element IDs checked. Live Ollama integration is still unvalidated. Browser smoke test was attempted but Chromium was missing in the test environment. Optional repeatable browser check: install Playwright and its Chromium browser separately, then run `python3 tests/browser_smoke.py`; optionally set NEXUS_CHROMIUM to an installed executable. Browser test uses fixtures, not a real model.
 
 ## Known limitations and threat model
 
-- Local single-operator research tool, not hardened or multiuser authentication. The bearer token grants all API operations; other processes or users with access to it are trusted. No TLS, durable audit, persistent queue, reboot recovery or formal security audit.
-- Jobs and output are retained in process memory, not encrypted storage. Redaction is limited to the audit/list interfaces; individual model results are visible to authorized clients. Restart clears records.
+- Local single-operator research tool, not hardened or multiuser authentication. The bearer token grants all API operations; other processes or users with access to it are trusted. No TLS, persistent executable queue, full reboot/power-loss certification or formal security audit. Durable records are local, redacted checkpoints, not a cryptographic audit ledger.
+- Jobs and output are retained in process memory, not encrypted storage. Redaction is limited to the audit/list interfaces; individual model results are visible to authorized clients. Restart clears in-memory job parameters and results; redacted journal events and checkpoints remain when enabled.
 - Telemetry describes visible kernel/filesystem counters, which may reflect a host or namespace rather than the limits of a container. CPU percentage requires two samples. macOS lacks the Linux-specific sources.
 - Default mode performs local measurements without calling Ollama. The optional adapter has per-socket timeouts and size limits, not a guarantee of backend resource consumption or absolute wall-clock deadline.
 - Not yet bootable, no privileged process management, autonomous self-healing, distributed execution, hardware accelerator integration, quantum/photonic computation, or formal isolation of untrusted jobs.
@@ -131,7 +150,7 @@ Tests cover missing telemetry, CPU delta and memory fixtures, policy rejection, 
 ## Proposed engineering milestones
 
 1. GEN II Alpha.2: implemented adaptive planning, model strategy, resource recheck, and optional browser test harness. Pending: run browser test on a functional Chromium installation, live installed-model validation, reproducible Linux VM build.
-2. GEN II Alpha.3: cgroup-backed isolated execution with explicit resource budgets and durable audit, after threat modeling and fail-safe validation.
+2. GEN II Alpha.3: implemented redacted durable journal, restart interruption recovery, resource-limited fixed CPU process and model circuit breaker. Pending: cgroup/namespace isolation, service supervisor, power-loss tests and independent security review.
 3. GEN II Beta: signed update/rollback and recovery testing, then authenticated peer scheduling in isolated test networks.
 4. Research track: hardware capability discovery, heterogeneous accelerator adapters, quantum and neuromorphic simulation interfaces; validate before making any performance claim.
 
