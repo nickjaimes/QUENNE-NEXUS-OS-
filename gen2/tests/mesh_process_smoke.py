@@ -47,7 +47,7 @@ def main():
             p=port()
             coord,_=start("server.py",["--port",p,"--volatile","--mesh-config",config],processes)
             token=coord.stdout.readline().split(": ",1)[1].strip()
-            assert api(p,token,"/api/v2/status")["version"]=="0.2.0-beta.2"
+            assert api(p,token,"/api/v2/status")["version"]=="0.2.0-beta.3"
             for _ in range(2):
                 found=api(p,token,"/api/v2/mesh/discover",{})["nodes"]
                 assert len(found)==2 and all(x["online"] for x in found),found
