@@ -11,6 +11,7 @@ from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHand
 
 from resilience import cpu_trial, WorkerError
 from mesh import MeshError
+from research import quantum, neuromorphic
 from planner import PlanningError, validate_profiles, cpu_plan, model_plan, recheck
 
 class PolicyError(Exception):
@@ -143,6 +144,14 @@ class Engine:
             if set(params) != {"milliseconds"} or type(params["milliseconds"]) is not int or not 100 <= params["milliseconds"] <= 1000:
                 raise PolicyError("CPU trial requires integer milliseconds from 100 to 1000.")
             return {"milliseconds":params["milliseconds"]}
+        if operation=="quantum_demo":
+            if set(params)!={"circuit","shots","seed"} or params["circuit"] not in ("bell","ghz") or type(params["shots"]) is not int or not 1<=params["shots"]<=4096 or type(params["seed"]) is not int or not 0<=params["seed"]<=2**31-1:
+                raise PolicyError("Invalid fixed quantum demonstration parameters.")
+            return dict(params)
+        if operation=="neuromorphic_demo":
+            if set(params)!={"steps","drive"} or type(params["steps"]) is not int or not 10<=params["steps"]<=500 or type(params["drive"]) is not int or not 0<=params["drive"]<=100:
+                raise PolicyError("Invalid fixed neuron demonstration parameters.")
+            return dict(params)
         if operation == "model_chat":
             if set(params) != {"model","prompt"} or not isinstance(params.get("model"),str) or not isinstance(params.get("prompt"),str):
                 raise PolicyError("Model chat requires model and prompt strings.")
@@ -158,6 +167,12 @@ class Engine:
         """Create a concrete proposal, never execute or silently change it."""
         if not isinstance(request,dict) or not isinstance(kind,str):
             raise PolicyError("Expected plan kind and request object.")
+        if kind=="mesh_model" and set(request)=={"strategy","prompt"}:
+            if self.mesh is None:raise PolicyError("Mesh disabled.",403)
+            with self.lock:self._require_ready()
+            try:params=self.mesh.plan_model(request["prompt"],request["strategy"])
+            except MeshError as exc:raise PolicyError(str(exc),409)
+            return {"job":self._create("mesh_model_chat",params),"parameters":copy.deepcopy(params)}
         if kind=="mesh_cpu" and set(request)=={"milliseconds"}:
             if self.mesh is None:raise PolicyError("Mesh disabled; explicitly enroll nodes.",403)
             with self.lock:self._require_ready()
@@ -208,14 +223,17 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-beta-1","summary":(
+                 "policy_version":"gen2-beta-2","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
                      f"Run bounded CPU trial for {params['milliseconds']} ms on enrolled node {params['node']}" if operation=="mesh_cpu_trial" else
+                     f"Send {len(params['prompt'])} characters to model {params['model']} on enrolled node {params['node']} (privacy unverified)" if operation=="mesh_model_chat" else
+                     f"Classically simulate {params['circuit']} circuit ({params['shots']} shots)" if operation=="quantum_demo" else
+                     f"Classically simulate leaky integrate-and-fire neuron ({params['steps']} steps)" if operation=="neuromorphic_demo" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
                  "cancel":threading.Event()}
             if "adaptive_guard" in params: j["adaptive_plan"]=copy.deepcopy(params["adaptive_guard"])
-            if operation=="mesh_cpu_trial":j["mesh_plan"]=copy.deepcopy(params)
+            if operation in ("mesh_cpu_trial","mesh_model_chat"):j["mesh_plan"]=copy.deepcopy({k:v for k,v in params.items() if k!="prompt"})
             self.jobs[j["id"]] = j
             if not self._event("proposed",j):
                 del self.jobs[j["id"]]
@@ -304,6 +322,9 @@ class Engine:
                     elif op == "cpu_trial":
                         result=cpu_trial(params["milliseconds"],j["cancel"])
                     elif op=="mesh_cpu_trial": result=self.mesh.run(params,j["id"])
+                    elif op=="mesh_model_chat": result=self.mesh.run_model(params,j["id"])
+                    elif op=="quantum_demo": result=quantum(**params)
+                    elif op=="neuromorphic_demo": result=neuromorphic(**params)
                     else:
                         with self.lock:
                             if time.monotonic()<self.model_cooldown_until:
