@@ -42,20 +42,29 @@ async function refresh(){
   if(!active||inFlight)return;
   inFlight=true;const g=generation;
   try {
-    const [t,j,a,ad,h,c,m]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints"),api("mesh")]);
+    const [t,j,a,ad,h,c,m,hw]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints"),api("mesh"),api("hardware")]);
     if(g!==generation||!active)return;
-    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);renderMesh(m);
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);renderMesh(m);renderHardware(hw);
     if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
     if(selected)await inspect();
   } finally {inFlight=false}
+}
+function renderHardware(h){
+  set("hwCpus",h.logical_cpus??"Unavailable");
+  set("hwDisplay",h.pci_candidates.filter(x=>x.kind==="display_candidate").length);
+  set("hwAccel",h.pci_candidates.filter(x=>x.kind==="accelerator_candidate").length);
+  set("hwPower",typeof h.package_power_w==="number"?h.package_power_w.toFixed(2)+" W":"Unavailable");
+  set("hwDevices",h.pci_candidates.length?h.pci_candidates.map(x=>x.kind+" "+x.vendor+":"+x.device).join(" · "):"No readable PCI display or accelerator candidates.");
 }
 function renderMesh(m){
   set("meshBadge",m.enabled?"Enrolled nodes":"Disabled");
   $("meshDiscover").disabled=!m.enabled;
   $("meshSubmit").disabled=!m.enabled;
+  $("meshModelSubmit").disabled=!m.enabled||!m.nodes.some(n=>n.online&&Object.keys(n.model_profiles||{}).length);
   records("meshNodes",m.nodes,n=>{
     const row=el("div",undefined,"record");const info=el("div",n.id+" · "+(n.online===null?"Not checked":n.online?"Authenticated":"Unavailable"));
     info.append(el("small",n.online?"CPU "+fmt(n.cpu_percent)+" · "+gib(n.available_memory_bytes)+" available · "+(n.busy?"Busy":"Idle"):"No authenticated telemetry"));
+    if(n.online)info.append(el("small",Object.keys(n.model_profiles||{}).length+" eligible model profiles · "+(n.pci_candidate_count??0)+" PCI candidates · "+(typeof n.package_power_w==="number"?n.package_power_w.toFixed(1)+" W package":"Power unavailable")));
     row.append(info,el("small",n.observed_at?new Date(n.observed_at*1000).toLocaleTimeString():"Not discovered"));return row
   },m.enabled?"No enrolled nodes.":"Configure --mesh-config to enable.");
 }
@@ -104,11 +113,14 @@ $("connect").addEventListener("submit",e=>{e.preventDefault();run(async()=>{
   try{const s=await api("status");active=true;generation++;$("login").hidden=true;$("workspace").hidden=false;set("connection","Local session");$("connection").classList.remove("offline");set("modelStatus",s.ollama_enabled?"Loading allowlisted models…":"Ollama disabled at startup.");notice("Connected.");await refresh();await models()}
   catch(err){$("disconnect").click();set("loginStatus",err.message)}
 })});
-$("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";$("adaptivePrompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
+$("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";$("adaptivePrompt").value="";$("meshPrompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
 $("refresh").onclick=()=>run(refresh);$("jobsRefresh").onclick=()=>run(refresh);$("modelsRefresh").onclick=()=>run(models);
 $("benchmark").onsubmit=e=>{e.preventDefault();run(()=>propose("cpu_trial",{milliseconds:Number($("ms").value)}))};
 $("meshDiscover").onclick=()=>run(async()=>{const g=generation;$("meshDiscover").disabled=true;try{const m=await api("mesh/discover",{});if(active&&g===generation)renderMesh(m)}finally{if(active&&g===generation)$("meshDiscover").disabled=false}});
 $("meshTrial").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("meshMs").value)},"mesh_cpu"))};
+$("meshModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("meshPrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("meshStrategy").value,prompt},"mesh_model");$("meshPrompt").value=""})};
+$("quantumForm").onsubmit=e=>{e.preventDefault();run(()=>propose("quantum_demo",{circuit:$("circuit").value,shots:Number($("shots").value),seed:42}))};
+$("neuronForm").onsubmit=e=>{e.preventDefault();run(()=>propose("neuromorphic_demo",{steps:Number($("neuronSteps").value),drive:Number($("drive").value)}))};
 $("adaptCpu").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("adaptMs").value)},"cpu"))};
 $("adaptModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("adaptivePrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("strategy").value,prompt},"model");$("adaptivePrompt").value=""})};
 $("snapshot").onclick=()=>run(()=>propose("sample_telemetry",{}));
