@@ -5,3 +5,5 @@
 .resilience{margin:16px 0;border-color:#356b67}.resilience #checkpoints{max-height:280px;overflow:auto}.resilience .policy-grid strong{font-size:clamp(17px,2.6vw,24px);overflow-wrap:anywhere}.audit-panel{margin-top:16px}
 
 .mesh{margin:16px 0;border-color:#356b67}.mesh #meshNodes{max-height:220px;overflow:auto}.mesh form{margin-top:12px}.mesh .actions{margin-bottom:12px}
+
+.hardware,.research{margin:16px 0;border-color:#356b67}.hardware .policy-grid strong{font-size:clamp(16px,2.5vw,24px);overflow-wrap:anywhere}.research .grid{margin-top:0}
