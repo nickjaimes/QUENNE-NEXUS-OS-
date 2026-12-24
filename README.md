@@ -8,6 +8,10 @@ QUENNE NEXUS OS explores an AI-native Linux user-space architecture: local intel
 
 [Interactive research console](https://quenne-nexus-os.lemonyhoop4.chatgpt.site/) (private access may be required).
 
+## Technical whitepaper
+
+[QUENNE NEXUS OS — Technical Whitepaper, Revision 1.0](docs/QUENNE-NEXUS-OS-TECHNICAL-WHITEPAPER.md) · QRI-NEXUS-WP-001 · 24 December 2026. Comprehensive research architecture, subsystem specifications, threat model, test evidence, and stage-gated roadmap.
+
 ## Quick start
 
 On Linux with Python 3.9+:
