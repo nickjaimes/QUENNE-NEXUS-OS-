@@ -42,12 +42,23 @@ async function refresh(){
   if(!active||inFlight)return;
   inFlight=true;const g=generation;
   try {
-    const [t,j,a,ad]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive")]);
+    const [t,j,a,ad,h,c]=await Promise.all([api("telemetry"),api("jobs"),api("audit"),api("adaptive"),api("health"),api("checkpoints")]);
     if(g!==generation||!active)return;
-    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);renderAdaptive(ad);renderHealth(h,c,a.durable);
     if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
     if(selected)await inspect();
   } finally {inFlight=false}
+}
+function renderHealth(h,c,durable){
+  set("workerHealth",h.worker_alive?"Online":"Offline");
+  set("journalHealth",h.storage_fault?"Fault":h.durable?"SQLite":"Volatile");
+  set("recovered",h.recovered_interrupted);
+  set("cooldown",h.model_cooldown_seconds>0?Math.ceil(h.model_cooldown_seconds)+"s":"Ready");
+  set("healthBadge",h.accepting_work?"Accepting proposals":"Degraded");
+  $("healthBadge").classList.toggle("offline",!h.accepting_work);
+  set("auditMode",durable?"Persistent":"Session only");
+  set("healthMessage",h.storage_fault?"Journal fault: new work blocked. Investigate storage and restart.":!h.worker_alive?"Worker unavailable. Restart after investigating.":h.model_cooldown_seconds>0?"Model execution deferred after repeated backend failures; no automatic retries.":"Fixed CPU tasks use fresh Linux subprocesses. Interrupted jobs require new approval.");
+  records("checkpoints",c.checkpoints,x=>{const row=el("div",undefined,"record");const info=el("div",x.operation+" · "+x.state);info.append(el("small",x.job_id.slice(0,8)));row.append(info,el("small",new Date(x.updated*1000).toLocaleString()));return row},c.durable?"No checkpoints recorded.":"Persistent checkpoints unavailable.");
 }
 function renderAdaptive(ad){
   const count=Object.keys(ad.profiles).length;
