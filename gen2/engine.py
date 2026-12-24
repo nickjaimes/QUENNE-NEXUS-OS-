@@ -65,6 +65,21 @@ class OllamaAdapter:
         return {"text": text[:65536], "backend": "configured-loopback-ollama",
                 "offline_verified": False, "model": model}
 
+    def benchmark(self,model):
+        if model not in self.models():raise PolicyError("Model is not installed and allowlisted.",403)
+        start=time.monotonic()
+        raw=self.request("/api/chat",{"model":model,"messages":[{"role":"user","content":"List three colors separated by commas."}],
+                         "stream":False,"options":{"num_predict":64}},60)
+        elapsed=time.monotonic()-start
+        if not isinstance(raw,dict) or not isinstance(raw.get("message"),dict) or not isinstance(raw["message"].get("content"),str):
+            raise PolicyError("Malformed benchmark response.",502)
+        count=raw.get("eval_count");duration=raw.get("eval_duration")
+        count=count if type(count) is int and 0<=count<=10000000 else None
+        duration=duration if type(duration) is int and 0<duration<=10**15 else None
+        return {"model":model,"wall_seconds":round(elapsed,4),"backend_eval_count":count,
+                "backend_eval_duration_ns":duration,"backend_tokens_per_second":round(count/(duration/1e9),3) if count is not None and duration else None,
+                "mode":"single_fixed_prompt_observation","offline_verified":False,"comparison_validated":False}
+
 def digest(operation, params):
     return hashlib.sha256(json.dumps({"operation":operation,"parameters":params},
                                      sort_keys=True, separators=(",",":"), ensure_ascii=False).encode()).hexdigest()
@@ -144,6 +159,10 @@ class Engine:
             if set(params) != {"milliseconds"} or type(params["milliseconds"]) is not int or not 100 <= params["milliseconds"] <= 1000:
                 raise PolicyError("CPU trial requires integer milliseconds from 100 to 1000.")
             return {"milliseconds":params["milliseconds"]}
+        if operation=="model_benchmark":
+            if set(params)!={"model"} or not isinstance(params["model"],str) or params["model"] not in self.adapter.allowed:
+                raise PolicyError("Benchmark requires explicit allowlisted model.",403)
+            return {"model":params["model"]}
         if operation=="quantum_demo":
             if set(params)!={"circuit","shots","seed"} or params["circuit"] not in ("bell","ghz") or type(params["shots"]) is not int or not 1<=params["shots"]<=4096 or type(params["seed"]) is not int or not 0<=params["seed"]<=2**31-1:
                 raise PolicyError("Invalid fixed quantum demonstration parameters.")
@@ -201,6 +220,32 @@ class Engine:
         job=self._create(operation,params)
         return {"job":job,"parameters":copy.deepcopy(params)}
 
+    def replan(self,job_id):
+        """Replace only an unapproved remote proposal; new digest, no silent dispatch."""
+        with self.lock:
+            self._expire();self._require_ready()
+            old=self._get(job_id)
+            if old["state"]!="PROPOSED" or old["operation"] not in ("mesh_cpu_trial","mesh_model_chat") or self.mesh is None:
+                raise PolicyError("Only an unapproved remote proposal may be replanned.",409)
+            params=copy.deepcopy(old["parameters"]);operation=old["operation"];original_digest=old["digest"]
+        try:
+            if operation=="mesh_cpu_trial":new_params=self.mesh.plan(params["requested_ms"],exclude=params["node"])
+            else:new_params=self.mesh.plan_model(params["prompt"],params["strategy"],exclude=params["node"])
+        except MeshError as exc:raise PolicyError(str(exc),409)
+        with self.lock:
+            self._expire();self._require_ready()
+            old=self._get(job_id)
+            if old["state"]!="PROPOSED" or old["digest"]!=original_digest:
+                raise PolicyError("Original proposal changed; no replacement created.",409)
+            if new_params["node"]==params["node"]:raise PolicyError("No different eligible node.",409)
+            new=self._create(operation,new_params)
+            replacement=self._get(new["id"]);replacement["replaces_job_id"]=job_id
+            old["state"]="CANCELLED";old["parameters"]={};old["ended_at"]=self.clock();old["replaced_by_job_id"]=new["id"]
+            if not self._event("replanned_original_cancelled",old):
+                replacement["state"]="CANCELLED";replacement["parameters"]={}
+                raise PolicyError("Journal failed during replan; admission blocked.",503)
+            return {"job":self._public(replacement),"parameters":copy.deepcopy(new_params)}
+
     def admission(self):
         with self.lock:
             self._expire()
@@ -223,11 +268,12 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-beta-2","summary":(
+                 "policy_version":"gen2-beta-3","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
                      f"Run bounded CPU trial for {params['milliseconds']} ms on enrolled node {params['node']}" if operation=="mesh_cpu_trial" else
                      f"Send {len(params['prompt'])} characters to model {params['model']} on enrolled node {params['node']} (privacy unverified)" if operation=="mesh_model_chat" else
+                     f"Run one fixed-prompt performance observation on {params['model']}" if operation=="model_benchmark" else
                      f"Classically simulate {params['circuit']} circuit ({params['shots']} shots)" if operation=="quantum_demo" else
                      f"Classically simulate leaky integrate-and-fire neuron ({params['steps']} steps)" if operation=="neuromorphic_demo" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
@@ -330,7 +376,7 @@ class Engine:
                             if time.monotonic()<self.model_cooldown_until:
                                 raise WorkerError("Model circuit open.")
                         try:
-                            result=self.adapter.chat(params["model"],params["prompt"])
+                            result=self.adapter.benchmark(params["model"]) if op=="model_benchmark" else self.adapter.chat(params["model"],params["prompt"])
                         except Exception:
                             with self.lock:
                                 self.model_failures+=1
