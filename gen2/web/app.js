@@ -1,0 +1,85 @@
+"use strict";
+const $=id=>document.getElementById(id);
+let token="", active=false, pending=null, selected=null, generation=0, inFlight=false, proposing=false;
+const fmt=n=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(1)+"%":"Unavailable";
+const gib=n=>typeof n==="number"&&Number.isFinite(n)?(n/2**30).toFixed(1)+" GiB":"Unavailable";
+const set=(id,value)=>{$(id).textContent=value;};
+const notice=t=>set("notice",t);
+async function api(path,body){
+  const opts={headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(8000)};
+  if(body!==undefined){opts.method="POST";opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(body)}
+  const r=await fetch("/api/v2/"+path,opts);
+  const j=await r.json();
+  if(!r.ok){throw Error(j.error||"Request failed ("+r.status+")")}
+  return j;
+}
+function trade(id,v){const p=$(id);if(typeof v==="number"&&Number.isFinite(v))p.value=v;else p.removeAttribute("value")}
+function telemetry(t){
+  set("machine",t.platform+" · "+t.architecture);
+  set("updated","Sample: "+new Date(t.observed_at*1000).toLocaleTimeString());
+  set("cpu",fmt(t.cpu_percent));trade("cpuBar",t.cpu_percent);set("cores",(t.logical_cpus??"Unknown")+" logical CPUs");
+  set("ram",fmt(t.memory.used_percent));trade("ramBar",t.memory.used_percent);set("ramTotal",gib(t.memory.total_bytes)+" total");
+  set("disk",fmt(t.disk.used_percent));trade("diskBar",t.disk.used_percent);set("diskTotal",gib(t.disk.free_bytes)+" free");
+  set("procs",t.process_count??"Unavailable");
+  set("uptime",t.uptime_seconds==null?"Uptime unavailable":"Host uptime · "+Math.floor(t.uptime_seconds/60)+" min");
+  set("temp",t.temperatures.length?t.temperatures.map(s=>s.sensor+": "+s.celsius+" °C").join(" · "):"No readable thermal sensors reported.");
+}
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e}
+function btn(label,fn){const b=el("button",label);b.type="button";b.addEventListener("click",()=>run(fn));return b}
+function records(id,items,make,empty){const root=$(id);root.replaceChildren();if(!items.length)root.append(el("p",empty));else items.forEach(j=>root.append(make(j)))}
+function renderJobs(jobs){
+  records("jobs",jobs,j=>{const row=el("div",undefined,"record");const info=el("div",j.summary);info.append(el("small",j.state+" · "+j.id.slice(0,8)));
+    const controls=el("div",undefined,"actions");
+    controls.append(btn("Inspect",async()=>{selected=j.id;await inspect()}));
+    if(["PROPOSED","QUEUED","RUNNING","CANCEL_REQUESTED"].includes(j.state))controls.append(btn("Cancel",async()=>{await api("jobs/"+j.id+"/cancel",{});if(pending?.job.id===j.id)clearProposal();await refresh()}));
+    row.append(info,controls);return row},"No jobs yet.");
+}
+function renderAudit(events){
+  records("audit",events,x=>{const row=el("div",undefined,"record");row.append(el("span",x.event+(x.operation?" · "+x.operation:"")),el("small",new Date(x.time*1000).toLocaleTimeString()));return row},"No events yet.")
+}
+async function inspect(){if(!selected||!active)return;const id=selected,g=generation;const job=await api("jobs/"+id);if(active&&g===generation&&id===selected)set("result",JSON.stringify(job,null,2))}
+async function refresh(){
+  if(!active||inFlight)return;
+  inFlight=true;const g=generation;
+  try {
+    const [t,j,a]=await Promise.all([api("telemetry"),api("jobs"),api("audit")]);
+    if(g!==generation||!active)return;
+    telemetry(t);renderJobs(j.jobs);renderAudit(a.events);
+    if(pending){const state=j.jobs.find(x=>x.id===pending.job.id)?.state;if(state!=="PROPOSED")clearProposal()}
+    if(selected)await inspect();
+  } finally {inFlight=false}
+}
+function clearProposal(){pending=null;$("proposal").hidden=true;set("proposalData","")}
+async function propose(operation,parameters){
+  if(pending||proposing)throw Error("Resolve the existing proposal first.");
+  proposing=true;const g=generation;try{
+  const job=await api("jobs",{operation,parameters});
+  if(g!==generation||!active)return;
+  pending={job,parameters};$("proposal").hidden=false;
+  set("proposalData",JSON.stringify({operation,parameters,digest:job.digest,expires:new Date(job.expires_at*1000).toLocaleTimeString()},null,2));
+  $("proposal").scrollIntoView({behavior:"smooth",block:"nearest"});
+  notice("Proposal created. Nothing runs until you approve.");await refresh();
+  }finally{proposing=false}
+}
+async function models(){
+  const list=$("models");list.replaceChildren();list.disabled=true;$("prompt").disabled=true;$("chatSubmit").disabled=true;
+  try{const j=await api("models");
+    for(const name of j.models){const o=el("option",name);o.value=name;list.append(o)}
+    set("modelStatus",j.models.length?j.models.length+" explicitly allowlisted installed model(s). Offline status is unverified.":"No allowlisted installed models. Start the local backend and use --allow-model.");
+    if(j.models.length){list.disabled=false;$("prompt").disabled=false;$("chatSubmit").disabled=false}
+  }catch(e){set("modelStatus",e.message)}
+}
+async function run(fn){try{await fn()}catch(e){notice(e.message||"Request failed.")}}
+$("connect").addEventListener("submit",e=>{e.preventDefault();run(async()=>{
+  token=$("token").value.trim();$("token").value="";set("loginStatus","Connecting…");
+  try{const s=await api("status");active=true;generation++;$("login").hidden=true;$("workspace").hidden=false;set("connection","Local session");$("connection").classList.remove("offline");set("modelStatus",s.ollama_enabled?"Loading allowlisted models…":"Ollama disabled at startup.");notice("Connected.");await refresh();await models()}
+  catch(err){$("disconnect").click();set("loginStatus",err.message)}
+})});
+$("disconnect").onclick=()=>{active=false;generation++;token="";selected=null;clearProposal();$("workspace").hidden=true;$("login").hidden=false;set("connection","Disconnected");$("connection").classList.add("offline");set("loginStatus","");set("result","Select a job to inspect its recorded state.");$("prompt").value="";notice("Disconnected from this tab. The local server may still be running.");};
+$("refresh").onclick=()=>run(refresh);$("jobsRefresh").onclick=()=>run(refresh);$("modelsRefresh").onclick=()=>run(models);
+$("benchmark").onsubmit=e=>{e.preventDefault();run(()=>propose("cpu_trial",{milliseconds:Number($("ms").value)}))};
+$("snapshot").onclick=()=>run(()=>propose("sample_telemetry",{}));
+$("chat").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("prompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose("model_chat",{model:$("models").value,prompt});$("prompt").value=""})};
+$("approve").onclick=()=>run(async()=>{if(!pending)return;const j=pending.job;$("approve").disabled=true;try{await api("jobs/"+j.id+"/approve",{digest:j.digest});selected=j.id;clearProposal();notice("Authorized and queued.");await refresh();await inspect()}finally{$("approve").disabled=false}});
+$("reject").onclick=()=>run(async()=>{if(!pending)return;await api("jobs/"+pending.job.id+"/cancel",{});clearProposal();notice("Proposal cancelled.");await refresh()});
+setInterval(()=>{if(active)run(refresh)},2000);
