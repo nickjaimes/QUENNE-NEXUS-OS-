@@ -116,6 +116,10 @@ class Mesh:
             if power is not None and (type(power) not in (float,int) or not math.isfinite(power) or not 0<=power<=100000):raise MeshError("Malformed power.")
             device_count=hardware.get("pci_candidate_count",0)
             if type(device_count) is not int or not 0<=device_count<=32:raise MeshError("Malformed hardware count.")
+            hint_counts=hardware.get("kernel_device_hint_counts")
+            if hint_counts is not None:
+                if not isinstance(hint_counts,dict) or set(hint_counts)!={"drm_render","compute_accelerator"} or any(type(v) is not int or not 0<=v<=32 for v in hint_counts.values()):
+                    raise MeshError("Malformed kernel device hints.")
             profiles=result.get("model_profiles",{})
             if not isinstance(profiles,dict):raise MeshError("Malformed profiles.")
             if any(not isinstance(k,str) or not 1<=len(k)<=128 for k in profiles):raise MeshError("Invalid profile model identifier.")
@@ -124,7 +128,8 @@ class Mesh:
             if not self.nodes[ident]["allow_inference"]:profiles={}
             return {"id":ident,"online":True,"cpu_percent":cpu,"available_memory_bytes":mem,"total_memory_bytes":total,
                     "busy":result["busy"],"observed_at":time.time(),"model_profiles":profiles,
-                    "package_power_w":power,"pci_candidate_count":device_count}
+                    "package_power_w":power,"pci_candidate_count":device_count,
+                    "kernel_device_hint_counts":hint_counts}
         except MeshError:
             return {"id":ident,"online":False,"cpu_percent":None,"available_memory_bytes":None,"busy":None,"observed_at":time.time()}
 
@@ -304,9 +309,13 @@ class NodeHandler(BaseHTTPRequestHandler):
         try:
             sample=self.server.telemetry.sample()
             hw=self.server.hardware.sample()
+            kernel=hw.get("kernel_device_candidates")
+            hints=None if not isinstance(kernel,dict) else {
+                k:len(kernel.get(k,[])) for k in ("drm_render","compute_accelerator")}
             self.reply(200,{"cpu_percent":sample.get("cpu_percent"),"available_memory_bytes":sample.get("memory",{}).get("available_bytes"),
                 "total_memory_bytes":sample.get("memory",{}).get("total_bytes"),"busy":self.server.busy.locked(),
-                "hardware":{"package_power_w":hw["package_power_w"],"pci_candidate_count":len(hw["pci_candidates"])},
+                "hardware":{"package_power_w":hw["package_power_w"],"pci_candidate_count":len(hw["pci_candidates"]),
+                            "kernel_device_hint_counts":hints},
                 "model_profiles":self.server.available_profiles()})
         except Exception:self.reply(503,{"error":"Node telemetry unavailable."})
     def do_POST(self):
