@@ -1,4 +1,8 @@
 # QUENNE NEXUS OS — GEN III HYPERCORE
+## Beta 1 · heterogeneous workloads (v0.3.0-beta.1)
+
+The durable batch coordinator supports exact-model requests together with fixed CPU trials. Placement uses conservative resource limits, explicit inference opt-in, and optional measured package power or kernel device hints. See [Beta 1 heterogeneous workload guide](BETA1-HETEROGENEOUS.md).
+
 ## Alpha 3 · distributed resilience and recovery (v0.3.0-alpha.3)
 
 The command-line batch coordinator now defaults to a private durable checkpoint journal, explicit fresh-approval replanning and recovery without replay. See [Alpha 3 resilience guide](ALPHA3-RESILIENCE.md).
