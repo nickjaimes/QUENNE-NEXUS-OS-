@@ -53,3 +53,7 @@ Follow-up local evidence (Debian 13): 85 GEN II and five GEN I tests passed; str
 ## CI retest and responsive layout follow-up
 
 GitHub Actions run 52271478654 passed both Ubuntu 24.04 and Fedora 43 container jobs (85 GEN II and five GEN I tests, process smoke and target CPU evidence). The Chromium installation succeeded and the interactive smoke reached the final mobile-width assertion after CPU, fixture-model and QUADRA workload flows, where it failed due to horizontal overflow at 390 px. Responsive grid track sizing, wrapping, flexible header and controls have been revised; the browser check now covers 768, 390 and 320 px with diagnostic details if overflow remains. New CI evidence is required to verify the fix. Live model and physical hardware validation are unchanged.
+
+### Verified CI result
+
+GitHub Actions run 52272013178 passed all three jobs (Ubuntu 24.04, Fedora 43 and Chromium browser E2E, including 768/390/320 px responsive checks) at commit ea516c8dfa7e93c9435069926239a00e9c8dc580. This verifies the prior two CI regressions are resolved. Container validation does not certify physical targets, live Ollama or hardware acceleration. Stable release still requires the outstanding target and security gates.
