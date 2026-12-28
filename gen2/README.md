@@ -1,8 +1,12 @@
-# QUENNE NEXUS OS — GEN II Beta 3
+# QUENNE NEXUS OS — GEN II Beta 4
 
-**Version:** 0.2.0-beta.3 · **Status:** experimental local user-space prototype
+**Version:** 0.2.0-beta.4 · **Status:** experimental local user-space prototype
 
 GEN II moves from the GEN I concept console toward measured, policy-governed execution. Alpha 2 adds transparent adaptive workload planning, model selection and execution-time preflight checks. Alpha 3 adds local durable recovery checkpoints, a redacted SQLite audit, a resource-limited fixed CPU subprocess and a model failure cooldown. Beta 1 adds an explicitly enrolled authenticated private compute mesh and a local signed-release staging/rollback selector. Beta 2 adds opt-in remote model placement, read-only device/power capability reporting, and bounded classical quantum and neuron demonstrations. Beta 3 adds read-only health advisories, supervised coordinator process restart, operator-approved replacement of pending remote proposals, a fixed-prompt model performance observation, and reproducible source packaging. It is not a bootable Linux distribution, kernel modification, production security product, or autonomous administrator. GEN I remains on the main branch.
+
+## Beta 4 — QUADRA-EDGE integration
+
+A single explicitly approved, typed four-layer suite runs measured CPU work plus classical quantum, photonic link-budget and neuromorphic demonstrations. Linux DRM/accelerator class hints expand read-only inventory. Local Debian validation: 81 GEN II and five GEN I automated tests passed, with separate supervisor and loopback TLS smoke checks. Browser launch was blocked by missing Chromium; target-host and live Ollama checks remain pending. See [Beta 4 validation guide](BETA4-VALIDATION.md) for tests and remaining release gates.
 
 ## Quick start
 
