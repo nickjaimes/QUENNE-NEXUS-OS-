@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   linux:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -31,8 +31,9 @@ jobs:
           python3 tests/supervisor_smoke.py
           python3 tests/mesh_process_smoke.py
           node --check web/app.js
+          python3 validate_target.py --run
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
