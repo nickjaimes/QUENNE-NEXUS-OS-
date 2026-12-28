@@ -1,7 +1,21 @@
 import {findApps,buildPlan,commandFor} from './software.mjs';
 const $=id=>document.getElementById(id), grid=$('software-grid'), status=$('software-status');
 const key='quenne-beta4-plan-v1';
-let catalog=[], selected=[];
+const catalog=[
+ {"id":"libreoffice","name":"LibreOffice","category":"Office","description":"Documents, spreadsheets and presentations.","apt":"libreoffice","flatpak":"org.libreoffice.LibreOffice","command":"libreoffice","profile":"Balanced"},
+ {"id":"gimp","name":"GIMP","category":"Creative","description":"Photo retouching and image editing.","apt":"gimp","flatpak":"org.gimp.GIMP","command":"gimp","profile":"Balanced"},
+ {"id":"darktable","name":"Darktable","category":"Creative","description":"RAW photography workflow.","apt":"darktable","flatpak":"org.darktable.Darktable","command":"darktable","profile":"Performance"},
+ {"id":"kdenlive","name":"Kdenlive","category":"Creative","description":"Multitrack video editing.","apt":"kdenlive","flatpak":"org.kde.kdenlive","command":"kdenlive","profile":"Performance"},
+ {"id":"blender","name":"Blender","category":"Creative","description":"3D modeling, animation and rendering.","apt":"blender","flatpak":"org.blender.Blender","command":"blender","profile":"Performance"},
+ {"id":"obs","name":"OBS Studio","category":"Media","description":"Recording and live streaming.","apt":"obs-studio","flatpak":"com.obsproject.Studio","command":"obs","profile":"Performance"},
+ {"id":"audacity","name":"Audacity","category":"Media","description":"Audio recording and editing.","apt":"audacity","flatpak":"org.audacityteam.Audacity","command":"audacity","profile":"Balanced"},
+ {"id":"vlc","name":"VLC","category":"Media","description":"Video and audio playback.","apt":"vlc","flatpak":"org.videolan.VLC","command":"vlc","profile":"Balanced"},
+ {"id":"firefox","name":"Firefox ESR","category":"Internet","description":"Extended-support browser (APT); standard Firefox via Flatpak.","apt":"firefox-esr","flatpak":"org.mozilla.firefox","command":"firefox-esr","profile":"Balanced"},
+ {"id":"inkscape","name":"Inkscape","category":"Creative","description":"Vector design and illustration.","apt":"inkscape","flatpak":"org.inkscape.Inkscape","command":"inkscape","profile":"Balanced"},
+ {"id":"git","name":"Git","category":"Development","description":"Distributed source version control.","apt":"git","flatpak":null,"command":"git","profile":"Economy"},
+ {"id":"python","name":"Python 3","category":"Development","description":"Programming and automation runtime.","apt":"python3","flatpak":null,"command":"python3","profile":"Economy"}
+];
+let selected=[];
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;}
 function persist(){try{localStorage.setItem(key,JSON.stringify(selected));}catch{status.textContent='Storage unavailable — plan stays in this session';}}
 function render(){
@@ -20,7 +34,6 @@ function render(){
  $('software-export').disabled=!plan.length;$('software-clear').disabled=!plan.length;
 }
 try{
- const response=await fetch('./software-catalog.json');if(!response.ok)throw Error('Catalog unavailable');catalog=await response.json();
  try{const saved=JSON.parse(localStorage.getItem(key)||'[]');buildPlan(catalog,saved);selected=saved;}catch{selected=[]}
  for(const cat of [...new Set(catalog.map(a=>a.category))]){const option=el('option','',cat);option.value=cat;$('software-category').append(option)}
  for(const id of ['software-search','software-category','software-manager'])$(id).addEventListener('input',render);
