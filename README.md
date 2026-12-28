@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+GEN III — HYPERCORE ALPHA 1 | Experimental development branch
+
+[GEN III advisory batch planner](gen3/README.md): deterministic priority, freshness, capability and resource-based placement across up to four supplied node snapshots. Eight local automated tests passed. No remote dispatch, authenticated telemetry integration or physical acceleration is claimed. GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178); physical validation remains pending.
+
 GEN II — BETA 4 | v0.2.0-beta.4 | Development branch
 
 Beta 4 adds an approval-gated QUADRA-EDGE suite, read-only Linux accelerator discovery and release-validation tooling. Local Debian validation: 81 GEN II + five GEN I automated tests passed; supervisor and two-node loopback TLS smoke passed; Chromium unavailable. Release-readiness follow-up: strict X.509 test credentials, pinned CI host and opt-in local target evidence command; 85 GEN II + five GEN I tests passed locally. Ubuntu 24.04 CI passed the initial run; Fedora and browser CI require retesting. See [Beta 4 validation guide](gen2/BETA4-VALIDATION.md).
