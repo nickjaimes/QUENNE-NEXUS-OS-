@@ -12,6 +12,7 @@ from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHand
 from resilience import cpu_trial, WorkerError
 from mesh import MeshError
 from research import quantum, neuromorphic
+from quadra import validate as validate_quadra, run as run_quadra
 from planner import PlanningError, validate_profiles, cpu_plan, model_plan, recheck
 
 class PolicyError(Exception):
@@ -163,6 +164,9 @@ class Engine:
             if set(params)!={"model"} or not isinstance(params["model"],str) or params["model"] not in self.adapter.allowed:
                 raise PolicyError("Benchmark requires explicit allowlisted model.",403)
             return {"model":params["model"]}
+        if operation=="quadra_demo":
+            try: return validate_quadra(params)
+            except ValueError as exc: raise PolicyError(str(exc))
         if operation=="quantum_demo":
             if set(params)!={"circuit","shots","seed"} or params["circuit"] not in ("bell","ghz") or type(params["shots"]) is not int or not 1<=params["shots"]<=4096 or type(params["seed"]) is not int or not 0<=params["seed"]<=2**31-1:
                 raise PolicyError("Invalid fixed quantum demonstration parameters.")
@@ -268,12 +272,13 @@ class Engine:
             now = self.clock()
             j = {"id":str(uuid.uuid4()),"operation":operation,"parameters":params,
                  "digest":digest(operation,params),"state":"PROPOSED","created_at":now,"expires_at":now+120,
-                 "policy_version":"gen2-beta-3","summary":(
+                 "policy_version":"gen2-beta-4","summary":(
                      "Read system telemetry" if operation=="sample_telemetry" else
                      f"Run CPU trial for {params['milliseconds']} ms (one worker)" if operation=="cpu_trial" else
                      f"Run bounded CPU trial for {params['milliseconds']} ms on enrolled node {params['node']}" if operation=="mesh_cpu_trial" else
                      f"Send {len(params['prompt'])} characters to model {params['model']} on enrolled node {params['node']} (privacy unverified)" if operation=="mesh_model_chat" else
                      f"Run one fixed-prompt performance observation on {params['model']}" if operation=="model_benchmark" else
+                     "Run fixed QUADRA research suite (measured CPU; three classical demonstrations)" if operation=="quadra_demo" else
                      f"Classically simulate {params['circuit']} circuit ({params['shots']} shots)" if operation=="quantum_demo" else
                      f"Classically simulate leaky integrate-and-fire neuron ({params['steps']} steps)" if operation=="neuromorphic_demo" else
                      f"Send {len(params['prompt'])} characters to configured Ollama model {params['model']} (backend may be remote)"),
@@ -369,6 +374,7 @@ class Engine:
                         result=cpu_trial(params["milliseconds"],j["cancel"])
                     elif op=="mesh_cpu_trial": result=self.mesh.run(params,j["id"])
                     elif op=="mesh_model_chat": result=self.mesh.run_model(params,j["id"])
+                    elif op=="quadra_demo": result=run_quadra(params,j["cancel"])
                     elif op=="quantum_demo": result=quantum(**params)
                     elif op=="neuromorphic_demo": result=neuromorphic(**params)
                     else:
