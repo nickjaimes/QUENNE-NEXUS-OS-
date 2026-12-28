@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-VERSION = "0.3.0-beta.6"
+VERSION = "0.3.0-beta.6.1"
 PACKAGE_LIST = """live-boot
 live-config
 live-config-systemd
@@ -25,7 +25,7 @@ util-linux
 CONFIG = ("lb","config","--mode","debian","--distribution","trixie","--architecture","amd64",
           "--binary-image","iso-hybrid","--bootloaders","syslinux grub-efi",
           "--archive-areas","main","--debian-installer","none",
-          "--bootappend-live","boot=live components username=quenne hostname=quenne-nexus console=tty0 console=ttyS0,115200n8",
+          "--bootappend-live","boot=live components username=quenne hostname=quenne-nexus console=tty0 console=ttyS0,115200n8 loglevel=4",
           "--apt-secure","true","--apt-recommends","true","--iso-volume","QUENNE_NEXUS_B6")
 NATIVE = ("gen3/desktop/desktop.py","gen3/software_center/software_center.py","gen3/software_center/catalog.json","gen3/live/hardware.py")
 SERVICE = """[Unit]
@@ -36,7 +36,7 @@ ConditionKernelCommandLine=boot=live
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/quenne-boot-probe
-StandardOutput=journal+console
+StandardOutput=journal
 
 [Install]
 WantedBy=graphical.target
@@ -46,7 +46,11 @@ set -eu
 test -r /opt/quenne/gen3/desktop/desktop.py
 test -r /opt/quenne/gen3/software_center/catalog.json
 python3 -c 'import tkinter'
-printf '%s\\n' 'QUENNE_LIVE_BOOT_OK v0.3.0-beta.6'
+grep -qw 'boot=live' /proc/cmdline
+firmware=bios
+if [ -d /sys/firmware/efi ]; then firmware=uefi; fi
+printf 'QUENNE_LIVE_BOOT_OK v0.3.0-beta.6.1 firmware=%s\\n' "$firmware"
+if [ -c /dev/ttyS0 ]; then printf 'QUENNE_LIVE_BOOT_OK v0.3.0-beta.6.1 firmware=%s\\n' "$firmware" > /dev/ttyS0; fi
 """
 def write(base,relative,data,mode=0o644):
     p=base/relative
@@ -89,7 +93,7 @@ def prepare(source,work):
     link.parent.mkdir(parents=True,exist_ok=True)
     link.symlink_to("../quenne-boot-probe.service")
     write(base,"etc/quenne-release",f"QUENNE NEXUS OS {VERSION}\nDebian 13 (trixie) amd64 live research image\n")
-    write(work,"quenne-build-plan.json",json.dumps({"version":VERSION,"architecture":"amd64","distribution":"trixie","config":list(CONFIG),"packages":PACKAGE_LIST.splitlines(),"installer":False},indent=2)+"\n")
+    write(work,"quenne-build-plan.json",json.dumps({"version":VERSION,"architecture":"amd64","distribution":"trixie","config":list(CONFIG),"packages":PACKAGE_LIST.splitlines(),"installer":False,"boot_menu_timeout_seconds":5},indent=2)+"\n")
     return work
 
 def main():
