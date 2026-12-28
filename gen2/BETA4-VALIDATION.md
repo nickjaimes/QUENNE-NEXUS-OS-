@@ -49,3 +49,7 @@ python3 validate_target.py --run --model EXACT_INSTALLED_MODEL --approve-model
 The command explicitly approves a bounded CPU trial and optionally one fixed non-sensitive benchmark prompt. It emits JSON to stdout; no model is downloaded and no cloud service is selected. It does not attest backend privacy, accelerator execution, target VM/boot certification or a stable release. Review the report locally before sharing; kernel/architecture and candidate hardware IDs may be visible. Failures return nonzero. A local model test is not a physical accelerator test.
 
 Follow-up local evidence (Debian 13): 85 GEN II and five GEN I tests passed; strict certificate role checks, supervisor restart and two-node TLS process smoke passed. The target evidence command completed a real CPU trial; the model was not requested. Fedora and browser retests remain pending.
+
+## CI retest and responsive layout follow-up
+
+GitHub Actions run 52271478654 passed both Ubuntu 24.04 and Fedora 43 container jobs (85 GEN II and five GEN I tests, process smoke and target CPU evidence). The Chromium installation succeeded and the interactive smoke reached the final mobile-width assertion after CPU, fixture-model and QUADRA workload flows, where it failed due to horizontal overflow at 390 px. Responsive grid track sizing, wrapping, flexible header and controls have been revised; the browser check now covers 768, 390 and 320 px with diagnostic details if overflow remains. New CI evidence is required to verify the fix. Live model and physical hardware validation are unchanged.
