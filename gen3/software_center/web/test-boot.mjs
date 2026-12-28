@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {plan,CHECKS} from './boot.mjs';
+let p=plan('intel-mac',4,'uefi',[0,0,2]);assert.equal(p.architecture,'amd64');assert.equal(p.manual_evidence.length,2);assert.equal(p.recommended_ram_met,true);
+assert.equal(plan('pc',2,'bios').recommended_ram_met,false);
+assert.match(plan('apple-silicon',4,'uefi').mode,/emulation/);
+assert.throws(()=>plan('bad',4,'bios'));
+assert.throws(()=>plan('pc',0,'bios'));
+assert.throws(()=>plan('pc',4,'bad'));
+assert.throws(()=>plan('pc',4,'bios',[CHECKS.length]));
+assert.equal(plan('pc',4,'bios').guest_disk,'none (live ISO optical media)');
+console.log('10 boot plan assertions passed');
