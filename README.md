@@ -2,9 +2,9 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — HYPERCORE BETA 1 | v0.3.0-beta.1 | Experimental development branch
+GEN III — HYPERCORE BETA 2 | v0.3.0-beta.2 | Experimental development branch
 
-[GEN III research guide](gen3/README.md): advisory planning, authenticated parallel CPU trials, and durable distributed recovery. [Beta 1 heterogeneous workloads](gen3/BETA1-HETEROGENEOUS.md) adds mixed CPU and exact-model batches with memory, pressure, observed package power and optional Linux device hints, one approved workload per enrolled node. Model transport is tested with a mock backend, not a physical accelerator or live LLM. Alpha 3 CI passed (run 52275391007); GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178). Physical validation remains pending.
+[Virtual QUADRA-EDGE Intelligence](gen3/BETA2-VIRTUAL-QUADRA.md) adds one approval-gated local control plane for four executable computational engines: exact native binary matrix computation, classical quantum statevector simulation, coherent optical interferometer simulation, and a recurrent discrete spiking neural network. All run on the host CPU with the Python standard library; specialized hardware and distributed four-layer execution are not claimed. The existing [Beta 1 heterogeneous mesh](gen3/BETA1-HETEROGENEOUS.md) remains separately available with independent CPU and exact-model requests, durable checkpoints and resource-aware placement. Beta 1 GitHub CI passed (run 52282398758); GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178). See the [GEN III research guide](gen3/README.md).
 
 GEN II — BETA 4 | v0.2.0-beta.4 | Development branch
 
