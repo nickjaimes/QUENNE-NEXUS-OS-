@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {findApps,commandFor,buildPlan} from './software.mjs';
+const catalog=JSON.parse(readFileSync(new URL('../catalog.json',import.meta.url)));
+assert.equal(catalog.length,12);
+assert.equal(new Set(catalog.map(a=>a.id)).size,12);
+assert.equal(findApps(catalog,'raw')[0].id,'darktable');
+assert.equal(findApps(catalog,'','Development','flatpak').length,0);
+assert.equal(findApps(catalog,'','All','flatpak').length,10);
+assert.equal(commandFor(catalog[0],'apt'),'sudo apt-get install -- libreoffice');
+assert.equal(commandFor(catalog[0],'flatpak'),'flatpak install --user flathub org.libreoffice.LibreOffice');
+assert.throws(()=>commandFor(catalog[10],'flatpak'));
+assert.throws(()=>commandFor({apt:'; rm -rf /'},'apt'));
+assert.throws(()=>buildPlan(catalog,[{id:'missing',manager:'apt'}]));
+assert.throws(()=>buildPlan(catalog,[{id:'git',manager:'apt'},{id:'git',manager:'apt'}]));
+assert.equal(buildPlan(catalog,[{id:'git',manager:'apt'}])[0].name,'Git');
+console.log('12 software catalog checks passed');
