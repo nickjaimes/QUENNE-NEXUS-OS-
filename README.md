@@ -2,9 +2,9 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — BOOTABLE LINUX FOUNDATION | v0.3.0-beta.6 | Build-source candidate
+GEN III — DUAL-FIRMWARE BOOT VALIDATION | v0.3.0-beta.6.1 | Repair candidate
 
-[Beta 6 live-image build guide](gen3/live/README.md) provides a Debian 13 amd64 hybrid ISO recipe, XFCE desktop, QUENNE launcher and Software Center, offline browser lab, read-only hardware inventory, and diskless BIOS/UEFI test harness. The [public boot planner](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#boot-foundation) exports manual validation plans. Nine Python build-tool tests and ten browser test-plan assertions passed locally; actual ISO assembly and VM boot are pending verified evidence. No physical USB flashing, installer, signed release, or custom kernel is claimed.
+[Beta 6 live-image build guide](gen3/live/README.md) provides a Debian 13 amd64 hybrid ISO recipe, XFCE desktop, QUENNE launcher and Software Center, offline browser lab, read-only hardware inventory, and diskless BIOS/UEFI test harness. The [public boot planner](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#boot-foundation) exports manual validation plans. Original Beta 6 ISO assembled and passed checksum and boot-catalog checks, but legacy BIOS timed out with an empty serial log and UEFI was skipped ([original run](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/52305371991)). Beta 6.1 configures five-second boot menus, confirms firmware-specific serial markers and captures VM screenshots. Fifteen Python tests and ten browser boot-plan assertions passed locally. [Independent BIOS/UEFI CI retest](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/52318592608) is the authoritative current validation record; both boot modes remain uncertified until verified. No physical USB flashing, installer, signed release, or custom kernel is claimed.
 
 GEN III — LINUX DESKTOP ENVIRONMENT | v0.3.0-beta.5
 
