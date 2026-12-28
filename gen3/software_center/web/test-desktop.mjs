@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {initial,openApp,closeApp,settings,saveNote,restore} from './desktop.mjs';
+let s=initial();
+assert.equal(openApp(s,'notes').active,'notes');
+assert.deepEqual(openApp(openApp(s,'files'),'files').open,['files']);
+assert.throws(()=>openApp(s,'shell'));
+s=openApp(s,'settings');assert.equal(closeApp(s,'settings').active,'files');
+s=settings(s,'slate','economy');assert.equal(s.theme,'slate');
+assert.throws(()=>settings(s,'bad','economy'));
+s=saveNote(s,null,'field.txt','test');assert.equal(s.notes.length,2);
+s=saveNote(s,2,'field.txt','changed');assert.equal(s.notes[1].text,'changed');
+assert.throws(()=>saveNote(s,null,'a/b','bad'));
+assert.throws(()=>saveNote(s,99,'x','x'));
+assert.equal(restore(JSON.stringify(s)).notes[1].text,'changed');
+assert.equal(restore('invalid').theme,'midnight');
+assert.equal(restore(JSON.stringify({...s,nextId:1})).notes.length,1);
+console.log('13 desktop state assertions passed');
