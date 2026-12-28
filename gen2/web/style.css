@@ -9,3 +9,32 @@
 .hardware,.research{margin:16px 0;border-color:#356b67}.hardware .policy-grid strong{font-size:clamp(16px,2.5vw,24px);overflow-wrap:anywhere}.research .grid{margin-top:0}
 
 #watchdogAlerts{max-height:250px;overflow:auto}#watchdogTrends{overflow-wrap:anywhere}#modelBenchmark{margin:8px 0}
+
+/* Intrinsic sizing: long capability labels, digests and controls must wrap
+   rather than expand the page beyond the viewport. */
+header > *, main > *, #workspace > *, .section-title > *, .headline > *,
+.grid > *, .metrics > *, .policy-grid > *, .intro > *, .record > *,
+.brand > *, .top > *, form > * { min-width: 0; }
+.panel, .record, .badge, .policy-grid strong, .policy-grid small,
+.section-title, .headline, p, h1, h2, h3, label, small, #hwDevices {
+  overflow-wrap: anywhere;
+}
+.policy-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.metrics { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.intro { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); }
+input, textarea, select, button, pre { max-width: 100%; }
+button { white-space: normal; overflow-wrap: anywhere; }
+.record .actions { flex-shrink: 1; }
+@media(max-width:900px) {
+  .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .intro { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width:620px) {
+  header { flex-wrap: wrap; }
+  header .top { justify-content: flex-start; }
+  .grid,.metrics { grid-template-columns: minmax(0,1fr); }
+  .policy-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .policy-grid strong { font-size: clamp(16px,4.7vw,22px); }
+  .section-title { flex-wrap: wrap; }
+  .record .actions { width: 100%; }
+}
