@@ -44,6 +44,10 @@ def main():
                 page.get_by_role("button",name="Authorize this operation").click()
                 expect(page.locator("#result")).to_contain_text("mock only",timeout=10000)
                 assert adapter.calls==[("small:1","browser model fixture")]
+                page.get_by_role("button",name="Propose QUADRA research suite").click()
+                expect(page.locator("#proposalData")).to_contain_text("quadra_demo")
+                page.get_by_role("button",name="Authorize this operation").click()
+                expect(page.locator("#result")).to_contain_text("sequential_four_layer_research_suite",timeout=10000)
                 page.set_viewport_size({"width":390,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Mobile horizontal overflow"
                 page.get_by_role("button",name="Disconnect").click()
