@@ -2,9 +2,9 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — HYPERCORE BETA 2 | v0.3.0-beta.2 | Experimental development branch
+GEN III — ADAPTIVE QUADRA-EDGE FUSION | v0.3.0-beta.3 | Experimental development branch
 
-[Virtual QUADRA-EDGE Intelligence](gen3/BETA2-VIRTUAL-QUADRA.md) adds one approval-gated local control plane for four executable computational engines: exact native binary matrix computation, classical quantum statevector simulation, coherent optical interferometer simulation, and a recurrent discrete spiking neural network. All run on the host CPU with the Python standard library; specialized hardware and distributed four-layer execution are not claimed. The existing [Beta 1 heterogeneous mesh](gen3/BETA1-HETEROGENEOUS.md) remains separately available with independent CPU and exact-model requests, durable checkpoints and resource-aware placement. Beta 1 GitHub CI passed (run 52282398758); GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178). See the [GEN III research guide](gen3/README.md).
+[Beta 3 adaptive fusion](gen3/BETA3-ADAPTIVE-FUSION.md) connects four CPU-hosted computational engines through explicit typed numerical transfers and bounded contrast-aware allocation. [Try the public browser lab](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/). The [Beta 2 virtual engines](gen3/BETA2-VIRTUAL-QUADRA.md) remain independently available (GitHub CI passed, run 52284237669). The [Beta 1 heterogeneous mesh](gen3/BETA1-HETEROGENEOUS.md) remains a separate authenticated remote CPU and model path with durable checkpoints. No specialized hardware or distributed fusion execution is claimed.
 
 GEN II — BETA 4 | v0.2.0-beta.4 | Development branch
 
