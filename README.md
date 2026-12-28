@@ -2,7 +2,11 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — LINUX APPLICATION INTEGRATION | v0.3.0-beta.4 | Experimental development branch
+GEN III — LINUX DESKTOP ENVIRONMENT | v0.3.0-beta.5 | Experimental development branch
+
+[Beta 5 QUENNE Desktop](gen3/desktop/README.md) adds a local Tkinter workspace with a curated graphical launcher, read-only file browsing, bounded text previews and session theme selection. The [public desktop workspace](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#desktop-workspace) has browser-local notes, windows, taskbar and preferences, and links to Beta 4 Software Center and Beta 3 fusion. Eight Python unit tests and thirteen browser state assertions passed; native graphical launch and VM validation remain pending. This is an application-level workspace, not a replacement Linux desktop session or bootable OS.
+
+GEN III — LINUX APPLICATION INTEGRATION | v0.3.0-beta.4
 
 [Beta 4 QUENNE Software Center](gen3/software_center/README.md) adds a curated 12-application catalog, APT and Flatpak command planning, local package status checks, and interactive confirmation-gated native installation. The [public Software Center](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#software-center) runs in browser planning mode only. Beta 3 is retained below. No actual package installations or graphical application launch were validated; no bootable ISO or physical hardware scheduling is provided.
 
