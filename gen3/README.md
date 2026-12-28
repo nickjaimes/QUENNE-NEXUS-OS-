@@ -1,4 +1,8 @@
 # QUENNE NEXUS OS — GEN III HYPERCORE
+## Beta 3 · Adaptive QUADRA-EDGE Fusion (v0.3.0-beta.3)
+
+One fixed, approval-gated local signal pipeline passes actual numerical outputs from Binary to Photonic to Quantum to Neuromorphic. The contrast-aware route allocates bounded samples, steps and simulated qubits using a selected work-budget profile. See [the fusion guide](BETA3-ADAPTIVE-FUSION.md), [example](examples/adaptive-fusion.json), and [public web lab](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/).
+
 ## Beta 2 · Virtual QUADRA-EDGE Intelligence (v0.3.0-beta.2)
 
 One bounded local control plane routes typed workloads to four executable CPU-hosted kernels. Binary matrix multiplication is native computation; quantum statevectors, optical interference and recurrent spiking networks are simulations. No additional packages are necessary. View the [Beta 2 guide](BETA2-VIRTUAL-QUADRA.md) and [four-engine example](examples/virtual-quadra.json). The separate remote mesh batch path below remains unchanged.
