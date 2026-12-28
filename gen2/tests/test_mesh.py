@@ -23,16 +23,23 @@ def openssl(*args):
 
 def certificates(root):
     root=Path(root)
-    openssl("req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=Nexus test CA","-keyout",root/"ca.key","-out",root/"ca.crt")
+    openssl("req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=Nexus test CA",
+            "-addext","basicConstraints=critical,CA:TRUE,pathlen:0",
+            "-addext","keyUsage=critical,keyCertSign,cRLSign",
+            "-addext","subjectKeyIdentifier=hash","-keyout",root/"ca.key","-out",root/"ca.crt")
     pins={}
     for identifier in ("coordinator","node-a","node-b","rogue"):
         openssl("req","-new","-newkey","rsa:2048","-nodes","-subj","/CN="+identifier,
                 "-keyout",root/(identifier+".key"),"-out",root/(identifier+".csr"))
         ext=root/(identifier+".ext")
-        ext.write_text("subjectAltName=IP:127.0.0.1\nextendedKeyUsage="+("serverAuth" if identifier.startswith("node") else "clientAuth")+"\n")
+        ext.write_text("basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\nsubjectAltName=IP:127.0.0.1\nextendedKeyUsage="+("serverAuth" if identifier.startswith("node") else "clientAuth")+"\n")
         openssl("x509","-req","-in",root/(identifier+".csr"),"-CA",root/"ca.crt","-CAkey",root/"ca.key","-CAcreateserial",
                 "-days","1","-extfile",ext,"-out",root/(identifier+".crt"))
         pins[identifier]=hashlib.sha256(ssl.PEM_cert_to_DER_cert((root/(identifier+".crt")).read_text())).hexdigest()
+    # Validate both roles with strict X.509 rules, independent of Python defaults.
+    for identifier in pins:
+        purpose = "sslserver" if identifier.startswith("node") else "sslclient"
+        openssl("verify","-x509_strict","-purpose",purpose,"-CAfile",root/"ca.crt",root/(identifier+".crt"))
     return pins
 
 class Pressure:
@@ -54,7 +61,9 @@ class MeshTests(unittest.TestCase):
             cls.entries.append({"id":ident,"host":"127.0.0.1","port":s.server_port,"fingerprint":cls.pins[ident]})
     @classmethod
     def ctx(cls,ident,server=False):
-        return tls_context(cls.root/"ca.crt",cls.root/(ident+".crt"),cls.root/(ident+".key"),server)
+        ctx = tls_context(cls.root/"ca.crt",cls.root/(ident+".crt"),cls.root/(ident+".key"),server)
+        ctx.verify_flags |= ssl.VERIFY_X509_STRICT
+        return ctx
     @classmethod
     def tearDownClass(cls):
         for s,t in zip(cls.servers,cls.threads):s.shutdown();s.server_close();t.join()
