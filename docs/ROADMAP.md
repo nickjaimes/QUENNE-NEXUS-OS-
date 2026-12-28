@@ -17,6 +17,16 @@
 - Evaluate atomic updates and recovery in a dedicated virtual machine; do not alter production hosts.
 - Add CI, dependency and security review.
 
+### GEN II Beta 4 release readiness
+- [x] Typed approval-gated sequential QUADRA research suite (measured CPU, three classical demonstrations).
+- [x] Read-only kernel accelerator discovery hints.
+- [x] Local Debian unit tests and process smoke tests.
+- [ ] Ubuntu/Fedora container CI and target-host VM validation.
+- [ ] Chromium browser E2E.
+- [ ] Live Ollama and actual accelerator execution.
+- [ ] Physical multi-host test and independent security review.
+- [ ] Stable release decision after validation.
+
 ## GEN III — Hypercore
 - Authenticated distributed node registry and workload dispatch in a lab.
 - GPU/NPU support and reproducible benchmark harness.
