@@ -1,4 +1,8 @@
 # QUENNE NEXUS OS — GEN III HYPERCORE
+## Beta 2 · Virtual QUADRA-EDGE Intelligence (v0.3.0-beta.2)
+
+One bounded local control plane routes typed workloads to four executable CPU-hosted kernels. Binary matrix multiplication is native computation; quantum statevectors, optical interference and recurrent spiking networks are simulations. No additional packages are necessary. View the [Beta 2 guide](BETA2-VIRTUAL-QUADRA.md) and [four-engine example](examples/virtual-quadra.json). The separate remote mesh batch path below remains unchanged.
+
 ## Beta 1 · heterogeneous workloads (v0.3.0-beta.1)
 
 The durable batch coordinator supports exact-model requests together with fixed CPU trials. Placement uses conservative resource limits, explicit inference opt-in, and optional measured package power or kernel device hints. See [Beta 1 heterogeneous workload guide](BETA1-HETEROGENEOUS.md).
