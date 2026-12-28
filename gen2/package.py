@@ -8,10 +8,10 @@ import json
 from pathlib import Path
 import tarfile
 
-VERSION="0.2.0-beta.3"
-FILES=("README.md","BETA1-DEPLOYMENT.md","BETA2-HETEROGENEOUS.md","BETA3-RESILIENCE.md",
+VERSION="0.2.0-beta.4"
+FILES=("README.md","BETA1-DEPLOYMENT.md","BETA2-HETEROGENEOUS.md","BETA3-RESILIENCE.md","BETA4-VALIDATION.md",
        "cpu_worker.py","engine.py","hardware.py","mesh.py","mesh_node.py","planner.py","release.py",
-       "research.py","resilience.py","server.py","telemetry.py","monitor.py","supervise.py","package.py",
+       "research.py","quadra.py","resilience.py","server.py","telemetry.py","monitor.py","supervise.py","package.py",
        "web/index.html","web/app.js","web/style.css")
 def build(root,output):
     root=Path(root);output=Path(output)
