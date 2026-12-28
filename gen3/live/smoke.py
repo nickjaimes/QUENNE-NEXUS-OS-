@@ -1,39 +1,74 @@
-"""Diskless QEMU smoke test for the live user-space boot marker (BIOS or UEFI)."""
+"""Diskless QEMU firmware-specific smoke test with serial and screen evidence."""
 import argparse
+import json
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
 from pathlib import Path
 
-MARKER=b"QUENNE_LIVE_BOOT_OK v0.3.0-beta.6"
-def command(iso,log,firmware,variables=None):
+VERSION="0.3.0-beta.6.1"
+def marker(firmware):
+    return f"QUENNE_LIVE_BOOT_OK {VERSION} firmware={firmware}".encode()
+
+def observed(log,firmware):
+    return log.is_file() and marker(firmware) in [line.strip() for line in log.read_bytes().splitlines()]
+
+def command(iso,log,firmware,variables=None,qmp=None):
     args=["qemu-system-x86_64","-machine","accel=tcg","-m","4096","-smp","2","-display","none","-serial","file:"+str(log),"-monitor","none","-nic","none","-no-reboot","-boot","d","-cdrom",str(iso)]
+    if qmp: args += ["-qmp","unix:"+str(qmp)+",server=on,wait=off"]
     if firmware=="uefi":
         if variables is None: raise ValueError("UEFI requires a disposable OVMF variables file")
         args += ["-drive","if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd","-drive","if=pflash,format=raw,file="+str(variables)]
     elif firmware!="bios": raise ValueError("Unknown firmware mode")
     return args
 
+def screenshot(qmp,output):
+    try:
+        with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as conn:
+            conn.settimeout(4);conn.connect(str(qmp))
+            f=conn.makefile("rwb")
+            def receive():
+                while True:
+                    line=f.readline()
+                    if not line: raise OSError("QMP disconnected")
+                    obj=json.loads(line)
+                    if "event" not in obj:return obj
+            receive()
+            for request in ({"execute":"qmp_capabilities"},{"execute":"screendump","arguments":{"filename":str(output)}}):
+                f.write(json.dumps(request).encode()+b"\n");f.flush()
+                response=receive()
+                if "error" in response: raise OSError(str(response["error"]))
+    except (OSError,ValueError) as exc:
+        print("QMP screen capture unavailable:",exc)
+
 def smoke(iso,firmware,timeout,log):
     iso,log=Path(iso).resolve(),Path(log).resolve()
     if not iso.is_file(): raise FileNotFoundError(iso)
     if log.exists(): raise FileExistsError("Use a fresh log path")
     with tempfile.TemporaryDirectory() as temp:
-        var=None
+        var=None;qmp=Path(temp)/"qmp.sock"
         if firmware=="uefi":
             var=Path(temp)/"OVMF_VARS.fd"
             shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd",var)
-        proc=subprocess.Popen(command(iso,log,firmware,var),stdin=subprocess.DEVNULL)
+        proc=subprocess.Popen(command(iso,log,firmware,var,qmp),stdin=subprocess.DEVNULL)
         try:
             deadline=time.monotonic()+timeout
+            started=time.monotonic();next_capture=30
             while time.monotonic()<deadline:
-                if log.exists() and MARKER in log.read_bytes():
-                    print(f"{firmware}: live user-space marker observed")
+                if observed(log,firmware):
+                    print(f"{firmware}: firmware-specific live user-space marker observed")
+                    screenshot(qmp,log.with_suffix(".pass.ppm"))
                     return 0
                 if proc.poll() is not None: break
+                elapsed=time.monotonic()-started
+                if elapsed>=next_capture:
+                    screenshot(qmp,log.with_suffix(f".{next_capture}s.ppm"))
+                    next_capture+=120
                 time.sleep(2)
-            print(f"{firmware}: live boot marker not observed; inspect {log}")
+            screenshot(qmp,log.with_suffix(".failure.ppm"))
+            print(f"{firmware}: marker not observed; serial bytes={log.stat().st_size if log.exists() else 0}")
             return 1
         finally:
             if proc.poll() is None:
