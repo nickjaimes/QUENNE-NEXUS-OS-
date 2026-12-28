@@ -2,7 +2,11 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — ADAPTIVE QUADRA-EDGE FUSION | v0.3.0-beta.3 | Experimental development branch
+GEN III — LINUX APPLICATION INTEGRATION | v0.3.0-beta.4 | Experimental development branch
+
+[Beta 4 QUENNE Software Center](gen3/software_center/README.md) adds a curated 12-application catalog, APT and Flatpak command planning, local package status checks, and interactive confirmation-gated native installation. The [public Software Center](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#software-center) runs in browser planning mode only. Beta 3 is retained below. No actual package installations or graphical application launch were validated; no bootable ISO or physical hardware scheduling is provided.
+
+GEN III — ADAPTIVE QUADRA-EDGE FUSION | v0.3.0-beta.3
 
 [Beta 3 adaptive fusion](gen3/BETA3-ADAPTIVE-FUSION.md) connects four CPU-hosted computational engines through explicit typed numerical transfers and bounded contrast-aware allocation. [Try the public browser lab](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/). The [Beta 2 virtual engines](gen3/BETA2-VIRTUAL-QUADRA.md) remain independently available (GitHub CI passed, run 52284237669). The [Beta 1 heterogeneous mesh](gen3/BETA1-HETEROGENEOUS.md) remains a separate authenticated remote CPU and model path with durable checkpoints. No specialized hardware or distributed fusion execution is claimed.
 
