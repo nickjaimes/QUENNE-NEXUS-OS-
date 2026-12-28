@@ -2,9 +2,9 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — HYPERCORE ALPHA 1 | Experimental development branch
+GEN III — HYPERCORE ALPHA 2 | v0.3.0-alpha.2 | Experimental development branch
 
-[GEN III advisory batch planner](gen3/README.md): deterministic priority, freshness, capability and resource-based placement across up to four supplied node snapshots. Eight local automated tests passed. No remote dispatch, authenticated telemetry integration or physical acceleration is claimed. GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178); physical validation remains pending.
+[GEN III advisory batch planner](gen3/README.md): deterministic priority, freshness, capability and resource-based placement across up to four supplied node snapshots. Alpha 2 adds [authenticated batch execution](gen3/ALPHA2-BATCH.md): explicitly approved parallel fixed CPU trials over the existing certificate-pinned mesh. Physical acceleration and model batch dispatch remain unverified or unimplemented. Eight Alpha 1 tests and nine Alpha 2 tests passed locally. GEN II passed Ubuntu, Fedora and Chromium CI (run 52272013178); physical validation remains pending.
 
 GEN II — BETA 4 | v0.2.0-beta.4 | Development branch
 
