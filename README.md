@@ -2,7 +2,11 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
-GEN III — LINUX DESKTOP ENVIRONMENT | v0.3.0-beta.5 | Experimental development branch
+GEN III — BOOTABLE LINUX FOUNDATION | v0.3.0-beta.6 | Build-source candidate
+
+[Beta 6 live-image build guide](gen3/live/README.md) provides a Debian 13 amd64 hybrid ISO recipe, XFCE desktop, QUENNE launcher and Software Center, offline browser lab, read-only hardware inventory, and diskless BIOS/UEFI test harness. The [public boot planner](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#boot-foundation) exports manual validation plans. Nine Python build-tool tests and ten browser test-plan assertions passed locally; actual ISO assembly and VM boot are pending verified evidence. No physical USB flashing, installer, signed release, or custom kernel is claimed.
+
+GEN III — LINUX DESKTOP ENVIRONMENT | v0.3.0-beta.5
 
 [Beta 5 QUENNE Desktop](gen3/desktop/README.md) adds a local Tkinter workspace with a curated graphical launcher, read-only file browsing, bounded text previews and session theme selection. The [public desktop workspace](https://quenne-nexus-virtual-lab.lemonyhoop4.chatgpt.site/#desktop-workspace) has browser-local notes, windows, taskbar and preferences, and links to Beta 4 Software Center and Beta 3 fusion. Eight Python unit tests and thirteen browser state assertions passed; native graphical launch and VM validation remain pending. This is an application-level workspace, not a replacement Linux desktop session or bootable OS.
 
