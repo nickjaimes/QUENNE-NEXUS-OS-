@@ -1,4 +1,4 @@
-name: QUENNE Beta 6 candidate live ISO
+name: QUENNE Beta 6.1 firmware validation
 on:
   workflow_dispatch:
   push:
@@ -31,30 +31,37 @@ jobs:
       - name: Upload candidate and checksums (boot not yet certified)
         uses: actions/upload-artifact@v4
         with:
-          name: QUENNE-NEXUS-BETA6-amd64-candidate
+          name: QUENNE-NEXUS-BETA6.1-amd64-candidate
           path: |
             ${{ runner.temp }}/nexus-live/build/live-image-amd64.hybrid.iso
             ${{ runner.temp }}/nexus-live/build/SHA256SUMS
             ${{ runner.temp }}/nexus-live/build/quenne-boot-record.txt
             ${{ runner.temp }}/nexus-live/build/quenne-build-plan.json
+            ${{ runner.temp }}/nexus-live/build/quenne-isolinux.cfg
+            ${{ runner.temp }}/nexus-live/build/quenne-grub.cfg
           if-no-files-found: error
           retention-days: 7
       - name: Install VM test tools
         run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
       - name: Diskless BIOS and UEFI smoke tests
         run: |
-          set -e
           image="$RUNNER_TEMP/nexus-live/build/live-image-amd64.hybrid.iso"
-          python3 gen3/live/smoke.py "$image" --firmware bios --log "$RUNNER_TEMP/bios.log"
-          python3 gen3/live/smoke.py "$image" --firmware uefi --log "$RUNNER_TEMP/uefi.log"
+          bios=0; uefi=0
+          python3 gen3/live/smoke.py "$image" --firmware bios --log "$RUNNER_TEMP/bios.log" || bios=$?
+          python3 gen3/live/smoke.py "$image" --firmware uefi --log "$RUNNER_TEMP/uefi.log" || uefi=$?
+          printf 'BIOS exit=%s; UEFI exit=%s\n' "$bios" "$uefi" | tee "$RUNNER_TEMP/firmware-results.txt"
+          test "$bios" -eq 0 && test "$uefi" -eq 0
       - name: Upload build and boot evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: QUENNE-BETA6-validation-evidence
+          name: QUENNE-BETA6.1-validation-evidence
           path: |
             ${{ runner.temp }}/nexus-live/build/quenne-build.log
             ${{ runner.temp }}/bios.log
             ${{ runner.temp }}/uefi.log
+            ${{ runner.temp }}/bios.*.ppm
+            ${{ runner.temp }}/uefi.*.ppm
+            ${{ runner.temp }}/firmware-results.txt
           if-no-files-found: warn
           retention-days: 7
