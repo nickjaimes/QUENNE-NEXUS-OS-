@@ -1,4 +1,8 @@
 # QUENNE NEXUS OS — GEN III HYPERCORE
+## Alpha 3 · distributed resilience and recovery (v0.3.0-alpha.3)
+
+The command-line batch coordinator now defaults to a private durable checkpoint journal, explicit fresh-approval replanning and recovery without replay. See [Alpha 3 resilience guide](ALPHA3-RESILIENCE.md).
+
 ## Alpha 2 · authenticated batch execution (v0.3.0-alpha.2)
 
 Alpha 2 introduces separately reviewed, single-use CPU batches on the opt-in GEN II mesh. See [Alpha 2 batch execution guide](ALPHA2-BATCH.md). Alpha 1 advisory planning remains available below.
