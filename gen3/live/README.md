@@ -37,3 +37,9 @@ The workflow is configured to upload the candidate ISO and checksum, then attemp
 Run `python3 -m unittest discover -s gen3/live -v` for nine local unit checks; syntax validation uses `bash -n gen3/live/build-live.sh`.
 
 Reference: Debian Live Manual https://live-team.pages.debian.net/live-manual/html/live-manual/customizing-contents.en and Debian trixie lb_config(1) https://manpages.debian.org/trixie/live-build/lb_config.1.en.html.
+
+## Beta 6.1 boot validation repair
+
+The first ISO assembled and passed the boot-catalog and SHA-256 checks, but the BIOS serial log was empty after ten minutes. Debian trixie live-build's ISOLINUX template uses an indefinite timeout by default; the repair sets the installed ISOLINUX and GRUB templates to five seconds and verifies both settings in the resulting ISO itself. The revised live probe checks the running firmware through /sys/firmware/efi and emits a versioned, firmware-specific marker directly to the serial device. The test harness captures guest screen evidence through QMP during each diskless optical boot and runs BIOS and UEFI independently. No boot marker is accepted for the wrong firmware or original candidate version.
+
+The default boot menu timeout is the leading diagnosis, not proof that no other boot problem exists. Results require a new CI run. The earlier candidate remains unverified for live boot. Reference: https://live-team.pages.debian.net/live-manual/html/live-manual/customizing-binary.en.html.
