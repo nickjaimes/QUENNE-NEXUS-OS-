@@ -55,11 +55,13 @@ function renderWatchdog(w){
   records("watchdogAlerts",w.alerts,a=>{const row=el("div",undefined,"record");const info=el("div",a.severity.toUpperCase()+" · "+a.code);info.append(el("small",a.recommendation));row.append(info);return row},"No active advisories.");
 }
 function renderHardware(h){
+  const k=h.kernel_device_candidates||{};
+  const hints=Object.entries(k).map(([key,names])=>key+": "+names.length).join(" · ");
   set("hwCpus",h.logical_cpus??"Unavailable");
   set("hwDisplay",h.pci_candidates.filter(x=>x.kind==="display_candidate").length);
   set("hwAccel",h.pci_candidates.filter(x=>x.kind==="accelerator_candidate").length);
   set("hwPower",typeof h.package_power_w==="number"?h.package_power_w.toFixed(2)+" W":"Unavailable");
-  set("hwDevices",h.pci_candidates.length?h.pci_candidates.map(x=>x.kind+" "+x.vendor+":"+x.device).join(" · "):"No readable PCI display or accelerator candidates.");
+  set("hwDevices",(h.pci_candidates.length?h.pci_candidates.map(x=>x.kind+" "+x.vendor+":"+x.device).join(" · "):"No readable PCI display or accelerator candidates.")+(hints?" · Kernel hints: "+hints:""));
 }
 function renderMesh(m){
   set("meshBadge",m.enabled?"Enrolled nodes":"Disabled");
@@ -124,6 +126,7 @@ $("benchmark").onsubmit=e=>{e.preventDefault();run(()=>propose("cpu_trial",{mill
 $("meshDiscover").onclick=()=>run(async()=>{const g=generation;$("meshDiscover").disabled=true;try{const m=await api("mesh/discover",{});if(active&&g===generation)renderMesh(m)}finally{if(active&&g===generation)$("meshDiscover").disabled=false}});
 $("meshTrial").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("meshMs").value)},"mesh_cpu"))};
 $("meshModel").onsubmit=e=>{e.preventDefault();run(async()=>{const prompt=$("meshPrompt").value.trim();if(!prompt)throw Error("Enter a prompt.");await propose(null,{strategy:$("meshStrategy").value,prompt},"mesh_model");$("meshPrompt").value=""})};
+$("quadraDemo").onclick=()=>run(()=>propose("quadra_demo",{milliseconds:100,shots:1024,seed:42,tx_dbm:0,length_m:10000,loss_db_per_km_tenths:3,fixed_loss_db:2,sensitivity_dbm:-20,steps:100,drive:40}));
 $("quantumForm").onsubmit=e=>{e.preventDefault();run(()=>propose("quantum_demo",{circuit:$("circuit").value,shots:Number($("shots").value),seed:42}))};
 $("neuronForm").onsubmit=e=>{e.preventDefault();run(()=>propose("neuromorphic_demo",{steps:Number($("neuronSteps").value),drive:Number($("drive").value)}))};
 $("adaptCpu").onsubmit=e=>{e.preventDefault();run(()=>propose(null,{milliseconds:Number($("adaptMs").value)},"cpu"))};
