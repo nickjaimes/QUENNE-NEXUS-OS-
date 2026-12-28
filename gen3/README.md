@@ -1,4 +1,8 @@
 # QUENNE NEXUS OS — GEN III HYPERCORE
+## Alpha 2 · authenticated batch execution (v0.3.0-alpha.2)
+
+Alpha 2 introduces separately reviewed, single-use CPU batches on the opt-in GEN II mesh. See [Alpha 2 batch execution guide](ALPHA2-BATCH.md). Alpha 1 advisory planning remains available below.
+
 ## Alpha 1 · experimental parallel planning foundation
 
 GEN III research starts on a separate branch. GEN II production readiness is not asserted. Alpha 1 adds deterministic multi-job placement against up to four explicitly supplied node snapshots, with priority, CPU pressure, snapshot freshness, conservative memory reserves and declared operation capabilities. One task per node per proposed batch; unplaced tasks are explicitly deferred.
