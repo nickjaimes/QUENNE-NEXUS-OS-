@@ -113,7 +113,7 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(a.read_bytes(),b.read_bytes())
             with tarfile.open(a,"r:gz") as t:
                 manifest=json.load(t.extractfile("manifest.json"))
-                self.assertEqual(manifest["release"],"0.2.0-beta.3")
+                self.assertEqual(manifest["release"],"0.2.0-beta.4")
                 self.assertEqual(len(t.getnames()),len(manifest["files"])+1)
                 for entry in manifest["files"]:
                     self.assertEqual(hashlib.sha256(t.extractfile(entry["path"]).read()).hexdigest(),entry["sha256"])
