@@ -12,6 +12,7 @@ cd -- "$work"
 # Read checked-in fixed arguments from Python; never evaluate shell text.
 mapfile -t config_args < <(python3 -c 'import json; print(*json.load(open("quenne-build-plan.json"))["config"],sep="\n")')
 "${config_args[@]}"
+python3 "$here/bootfix.py" "$work"
 lb build 2>&1 | tee quenne-build.log
 iso=live-image-amd64.hybrid.iso
 test -s "$iso"
@@ -19,6 +20,10 @@ xorriso -indev "$iso" -report_el_torito plain > quenne-boot-record.txt 2>&1
 # Require actual boot catalog entries for both requested platform types.
 grep -Eiq 'El Torito boot img.*BIOS' quenne-boot-record.txt
 grep -Eiq 'El Torito boot img.*UEFI' quenne-boot-record.txt
+# Inspect the generated ISO, not merely the staged templates.
+xorriso -osirrox on -indev "$iso" -extract /isolinux/isolinux.cfg quenne-isolinux.cfg -extract /boot/grub/config.cfg quenne-grub.cfg
+grep -Eiq '^timeout[[:space:]]+50[[:space:]]*$' quenne-isolinux.cfg
+grep -Eq '^set[[:space:]]+timeout[[:space:]]*=[[:space:]]*5[[:space:]]*$' quenne-grub.cfg
 sha256sum "$iso" > SHA256SUMS
 sha256sum -c SHA256SUMS
 printf 'ISO assembled and boot catalog inspected: %s/%s\n' "$work" "$iso"
