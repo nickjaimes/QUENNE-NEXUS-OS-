@@ -101,7 +101,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._headers(200,mime,len(data)); self.wfile.write(data); return
             self._authorize()
             eng=self.server.engine
-            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.3","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-3"})
+            if path=="/api/v2/status": return self.reply({"version":"0.2.0-beta.4","mode":"local","ollama_enabled":bool(eng.adapter.allowed),"offline_verified":False,"max_queue":4,"policy_version":"gen2-beta-4"})
             if path=="/api/v2/watchdog":return self.reply(self.server.monitor.status())
             if path=="/api/v2/hardware":return self.reply(self.server.hardware.sample())
             if path=="/api/v2/mesh": return self.reply({"enabled":eng.mesh is not None,"nodes":eng.mesh.status() if eng.mesh else []})
