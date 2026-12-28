@@ -1,0 +1,17 @@
+# QUENNE NEXUS OS — GEN III HYPERCORE
+## Alpha 1 · experimental parallel planning foundation
+
+GEN III research starts on a separate branch. GEN II production readiness is not asserted. Alpha 1 adds deterministic multi-job placement against up to four explicitly supplied node snapshots, with priority, CPU pressure, snapshot freshness, conservative memory reserves and declared operation capabilities. One task per node per proposed batch; unplaced tasks are explicitly deferred.
+
+**No execution or network access**: this program accepts local JSON metadata only. It does not enroll, authenticate, contact or dispatch to nodes, forward prompts, run models, reserve resources, or verify accelerator hardware. Its output digest identifies a proposed plan, not an approval or signature. A later integration must bind verified GEN II node identities and fresh resource checks to separately approved operations. Never trust an arbitrary supplied snapshot.
+
+Use Python 3.9+:
+
+```sh
+python3 gen3/hypercore.py --input /path/to/local-snapshots.json
+python3 -m unittest discover -s gen3/tests -v
+```
+
+Input schema: root object with exactly nodes and jobs arrays. Nodes contain id, online, busy, observed_at (Unix seconds), cpu_percent (number or null), total_mib, available_mib, capabilities (cpu_trial and/or model_chat). Jobs contain id, kind, memory_mib (operator estimate) and priority (1–5). No credential, prompt, code, address or arbitrary command fields. Input is bounded at 64 KiB. Nodes must be online, idle, no more than 30 seconds old (no future stamps), CPU below 90%, with memory available after a reserve of 1 GiB or 20% of total, whichever is greater. Select lowest CPU, then smallest residual memory, then node ID; prioritize higher job priority, then job ID. This is a heuristic, not optimal scheduling or a throughput claim.
+
+Next: authenticated snapshot adapter and one-time batch approval; per-child failure and cancellation policy; measured resource benchmarks; actual accelerator execution only with hardware and isolated test environments. No bootable OS or distributed inference claim.
