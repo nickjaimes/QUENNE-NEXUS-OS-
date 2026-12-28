@@ -12,6 +12,7 @@ sys.path.insert(0,str(ROOT/"gen3"))
 sys.path.insert(0,str(ROOT/"gen2"))
 sys.path.insert(0,str(ROOT/"gen2"/"tests"))
 from batch import Batch, jobs_checked
+from batch_journal import BatchJournal
 from mesh import Mesh, MeshError, NodeServer, tls_context
 from resilience import cpu_trial
 from test_mesh import certificates
@@ -66,6 +67,19 @@ class BatchTests(unittest.TestCase):
         self.assertTrue(all(x["result"]["iterations"]>0 for x in r["results"]))
         self.assertFalse(r["speedup_verified"])
         with self.assertRaises(ValueError):b.execute(p["approval_digest"])
+    def test_durable_real_parallel_cpu(self):
+        barrier=threading.Barrier(2,timeout=4)
+        def runner(ms,cancel):
+            barrier.wait()
+            return cpu_trial(ms,cancel)
+        for s in self.servers:s.runner=runner
+        with tempfile.TemporaryDirectory() as tmp:
+            with BatchJournal(Path(tmp)/"journal") as j:
+                b=Batch(self.mesh,journal=j);p=b.propose([job("a"),job("b")])
+                r=b.execute(p["approval_digest"])
+                self.assertTrue(all(x["state"]=="COMPLETED" for x in r["results"]))
+                self.assertEqual({x["state"] for x in j.status()["checkpoints"]},{"COMPLETED"})
+            with BatchJournal(Path(tmp)/"journal") as j:self.assertEqual(j.recovered,0)
     def test_changed_pressure_no_reassignment(self):
         b=Batch(self.mesh);p=b.propose([job("a",1000),job("b",100)])
         self.pressures[0].cpu=95
