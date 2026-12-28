@@ -24,4 +24,4 @@ The browser and CLI share 12 curated entries, including photography, video, offi
 cd gen3/software_center
 python3 -m unittest -v
 ```
-Browser test source is published in the Site checkout; existing numerical tests remain unchanged.
+Run `node gen3/software_center/web/test-software.mjs` from the repository root. To serve the full static browser edition locally, run `python3 -m http.server 8080 --bind 127.0.0.1 --directory gen3/software_center/web` and open http://127.0.0.1:8080. Existing numerical tests remain unchanged. Local validation: 10 Python unit tests, 12 catalog assertions, 24 fusion parity cases and the existing individual engine tests passed; browser preview confirmed APT and Flatpak plan creation and a completed fusion run.
