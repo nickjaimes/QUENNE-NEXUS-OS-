@@ -1,4 +1,4 @@
-"""Alpha 3: durable, opt-in, one-shot batch of fixed CPU trials on the trusted GEN II mesh."""
+"""Beta 1: durable, opt-in batches of fixed CPU and exact-model requests on the trusted GEN II mesh."""
 import argparse
 import concurrent.futures
 import copy
@@ -16,6 +16,7 @@ from mesh import MeshError, PROTOCOL, load_mesh
 from planner import cpu_limit, memory_budget, PlanningError
 from hypercore import identifier, integer
 from batch_journal import BatchJournal, JournalError
+from heterogeneous import STRATEGIES, model_candidate, model_preflight
 
 PROPOSAL_TTL = 30
 MIN_HEADROOM_MIB = 256
@@ -25,15 +26,26 @@ def digest(value):
 
 def jobs_checked(jobs):
     if not isinstance(jobs,list) or not 1 <= len(jobs) <= 16:
-        raise ValueError("Supply 1–16 fixed CPU trial descriptors.")
+        raise ValueError("Supply 1–16 typed workload descriptors.")
     result=[]
     for j in jobs:
-        if not isinstance(j,dict) or set(j)!={"id","milliseconds","priority"}:
-            raise ValueError("Expected exact id, milliseconds, priority fields.")
+        if not isinstance(j,dict):raise ValueError("Expected a job object.")
+        kind=j.get("kind","cpu_trial")
+        if kind=="cpu_trial":
+            if set(j) not in ({"id","milliseconds","priority"},{"id","kind","milliseconds","priority"}):
+                raise ValueError("Expected exact CPU trial fields.")
+            integer(j["milliseconds"],100,1000)
+        elif kind=="model_chat":
+            if set(j)!={"id","kind","model","prompt","priority","strategy"}:
+                raise ValueError("Expected exact model request fields.")
+            if (not isinstance(j["model"],str) or not 1<=len(j["model"])<=128 or
+                not isinstance(j["prompt"],str) or not 1<=len(j["prompt"])<=4000 or
+                j["strategy"] not in STRATEGIES):
+                raise ValueError("Invalid exact model request.")
+        else:raise ValueError("Unsupported workload kind.")
         identifier(j["id"])
-        integer(j["milliseconds"],100,1000)
         integer(j["priority"],1,5)
-        result.append(dict(j))
+        result.append(dict(j,kind=kind))
     if len({j["id"] for j in result})!=len(result):
         raise ValueError("Duplicate job IDs.")
     return sorted(result,key=lambda j:(-j["priority"],j["id"]))
@@ -65,17 +77,29 @@ class Batch:
             now=self.wall()
             chosen=[];deferred=[];used=set()
             for j in jobs:
-                candidates=[n for n in snapshots if n["id"] not in used and n["id"] in self.mesh.nodes
-                            and eligible(n,j["milliseconds"],now)]
-                if not candidates:
+                options=[]
+                for n in snapshots:
+                    if n["id"] in used or n["id"] not in self.mesh.nodes:continue
+                    entry=self.mesh.nodes[n["id"]]
+                    if j["kind"]=="cpu_trial":
+                        if not eligible(n,j["milliseconds"],now):continue
+                        params={"milliseconds":j["milliseconds"]}
+                        score=(n["cpu_percent"],n["id"])
+                    else:
+                        profile=model_candidate(n,entry,j,now)
+                        if not profile:continue
+                        score=profile.pop("score")
+                        params={**profile,"model":j["model"],"prompt":j["prompt"],"strategy":j["strategy"]}
+                    options.append((score,n,params))
+                if not options:
                     deferred.append({"job":j["id"],"reason":"no_eligible_idle_node"})
                     continue
-                n=min(candidates,key=lambda n:(n["cpu_percent"],n["id"]))
+                _,n,params=min(options,key=lambda v:v[0])
                 used.add(n["id"])
-                chosen.append({"job":j["id"],"node":n["id"],"milliseconds":j["milliseconds"],
+                chosen.append({"job":j["id"],"kind":j["kind"],"node":n["id"],**params,
                                "node_fingerprint":self.mesh.nodes[n["id"]]["fingerprint"],"protocol":PROTOCOL,
                                "remote_task_id":str(uuid.uuid4()),"observed_cpu_percent":n["cpu_percent"]})
-            self._plan={"schema":"quenne-hypercore-cpu-batch-v1","version":"0.3.0-alpha.3","batch_id":str(uuid.uuid4()),
+            self._plan={"schema":"quenne-hypercore-mixed-batch-v1","version":"0.3.0-beta.1","batch_id":str(uuid.uuid4()),
                         "created_at":now,"expires_at":now+PROPOSAL_TTL,"placements":chosen,"deferred":deferred,
                         "execution_authorized":False,"no_retry":True}
             self._jobs=copy.deepcopy(jobs)
@@ -150,7 +174,10 @@ class Batch:
                     return {"job":job,"node":node,"state":"CANCELLED_BEFORE_DISPATCH"}
                 if self.storage_fault:return {"job":job,"node":node,"state":"STORAGE_FAULT_BEFORE_DISPATCH"}
                 enrolled=self.mesh.nodes.get(node)
-                if self.clock()>=self._deadline or not enrolled or enrolled["fingerprint"]!=p["node_fingerprint"] or not eligible(snapshots.get(node,{}),p["milliseconds"],self.wall()):
+                current=snapshots.get(node,{})
+                valid=(eligible(current,p["milliseconds"],self.wall()) if p["kind"]=="cpu_trial"
+                       else model_preflight(current,enrolled or {},p,self.wall()))
+                if self.clock()>=self._deadline or not enrolled or enrolled["fingerprint"]!=p["node_fingerprint"] or not valid:
                     if not self._transition(job,"REJECTED_BEFORE_DISPATCH"):
                         return {"job":job,"node":node,"state":"STORAGE_FAULT_BEFORE_DISPATCH"}
                     return {"job":job,"node":node,"state":"REJECTED_BEFORE_DISPATCH"}
@@ -159,7 +186,8 @@ class Batch:
                     return {"job":job,"node":node,"state":"STORAGE_FAULT_BEFORE_DISPATCH"}
             tick=self.clock()
             try:
-                result=self.mesh.run(p,p["remote_task_id"])
+                result=(self.mesh.run(p,p["remote_task_id"]) if p["kind"]=="cpu_trial"
+                        else self.mesh.run_model(p,p["remote_task_id"]))
                 state="COMPLETED"
             except Exception:
                 # Rejections and lost responses cannot safely be distinguished here.
@@ -180,7 +208,7 @@ class Batch:
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--mesh-config",help="Existing private GEN II enrollment config.")
-    p.add_argument("--jobs",help="Local JSON array of fixed CPU trial descriptors.")
+    p.add_argument("--jobs",help="Local JSON array of CPU or exact-model descriptors.")
     p.add_argument("--state-dir",default=str(Path.home()/".local/state/quenne-nexus/gen3"),help="Private durable batch state.")
     p.add_argument("--status",action="store_true",help="Inspect saved checkpoints without contacting nodes.")
     args=p.parse_args(argv)
