@@ -1,0 +1,6 @@
+[
+  {"id":"binary","operation":"binary.matmul","priority":5,"parameters":{"left":[[1,2],[3,4]],"right":[[5,6],[7,8]]}},
+  {"id":"quantum","operation":"quantum.entangle","priority":4,"parameters":{"qubits":3,"angle_deg":90,"shots":1024,"seed":42}},
+  {"id":"photonic","operation":"photonic.interferometer","priority":3,"parameters":{"inputs":[[1000,0],[0,0]],"stages":[{"a":0,"b":1,"mix_deg":45,"phase_deg":0}]}},
+  {"id":"neuromorphic","operation":"neuromorphic.spiking_network","priority":2,"parameters":{"drives":[100,0],"weights":[[0,0],[100,0]],"steps":20}}
+]
