@@ -48,8 +48,17 @@ def main():
                 expect(page.locator("#proposalData")).to_contain_text("quadra_demo")
                 page.get_by_role("button",name="Authorize this operation").click()
                 expect(page.locator("#result")).to_contain_text("sequential_four_layer_research_suite",timeout=10000)
-                page.set_viewport_size({"width":390,"height":844})
-                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Mobile horizontal overflow"
+                for width in (768, 390, 320):
+                    page.set_viewport_size({"width":width,"height":844})
+                    overflow=page.evaluate("""() => ({
+                      viewport: innerWidth,
+                      actual: document.documentElement.scrollWidth,
+                      offenders: [...document.querySelectorAll('body *')]
+                        .filter(e => e.getBoundingClientRect().right > innerWidth + 1 &&
+                          getComputedStyle(e).display !== 'none')
+                        .slice(0, 12).map(e => e.id || e.tagName)
+                    })""")
+                    assert overflow["actual"] <= overflow["viewport"], f"Horizontal overflow at {width}: {overflow}"
                 page.get_by_role("button",name="Disconnect").click()
                 expect(page.locator("#login")).to_be_visible()
                 assert not errors,errors
