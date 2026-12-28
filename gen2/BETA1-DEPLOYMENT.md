@@ -19,15 +19,19 @@ mkdir -m 700 "$HOME/nexus-mesh-lab"
 cd "$HOME/nexus-mesh-lab"
 umask 077
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
-  -subj '/CN=NEXUS Lab CA' -keyout ca.key -out ca.crt
+  -subj '/CN=NEXUS Lab CA' \
+  -addext 'basicConstraints=critical,CA:TRUE,pathlen:0' \
+  -addext 'keyUsage=critical,keyCertSign,cRLSign' \
+  -addext 'subjectKeyIdentifier=hash' -keyout ca.key -out ca.crt
 
 for ID in coordinator node-a node-b; do
   openssl req -new -newkey rsa:2048 -nodes \
     -subj "/CN=$ID" -keyout "$ID.key" -out "$ID.csr"
+  printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n' > "$ID.ext"
   if [ "$ID" = coordinator ]; then
-    printf 'extendedKeyUsage=clientAuth\n' > "$ID.ext"
+    printf 'extendedKeyUsage=clientAuth\n' >> "$ID.ext"
   else
-    printf 'subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' > "$ID.ext"
+    printf 'subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n' >> "$ID.ext"
   fi
   openssl x509 -req -in "$ID.csr" -CA ca.crt -CAkey ca.key \
     -CAcreateserial -days 1 -extfile "$ID.ext" -out "$ID.crt"
@@ -37,6 +41,8 @@ for ID in coordinator node-a node-b; do
   openssl x509 -in "$ID.crt" -outform DER | sha256sum
 done
 ```
+
+These extensions support strict X.509 validation. Reissue older incomplete lab certificates and replace the leaf pins; never disable certificate checks to work around validation.
 
 Retain the lowercase 64-character hex fingerprints, not the filename suffix. For multiple hosts, issue each node's certificate for its exact private IP, securely distribute only its own leaf key/cert and the CA public cert; keep the CA private key separate. Do not reuse the same node leaf key or certificate across nodes.
 
