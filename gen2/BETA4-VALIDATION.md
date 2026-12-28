@@ -33,3 +33,19 @@ Stable release remains gated on target-machine Fedora/Ubuntu VM or physical test
 - JavaScript syntax check passed.
 - Browser smoke was attempted but could not launch: Chromium executable missing. CI browser result pending.
 - Live Ollama, Ubuntu/Fedora target hosts, physical multi-host, accelerator execution and security audit remain unverified.
+
+## Release-readiness follow-up
+
+The first GitHub Actions run (52267765837) passed Ubuntu 24.04, including unit and process tests. Fedora 43 failed authenticated mesh tests; the browser job failed installing Playwright on Ubuntu 26.04 before running the browser test. The follow-up makes the test CA and leaves explicit strict X.509 extensions and validates both certificate roles with OpenSSL strict mode; test mesh connections additionally enable strict verification. The deployment guide now uses those extensions. No TLS verification was disabled. The CI host is pinned to Ubuntu 24.04 rather than the changing latest image. New CI results are required before declaring these regressions fixed on the affected platforms.
+
+For a real target machine, use the local evidence command in the gen2 directory:
+
+```sh
+python3 validate_target.py --run
+# Only if Ollama is provisioned locally and you authorize the fixed benchmark:
+python3 validate_target.py --run --model EXACT_INSTALLED_MODEL --approve-model
+```
+
+The command explicitly approves a bounded CPU trial and optionally one fixed non-sensitive benchmark prompt. It emits JSON to stdout; no model is downloaded and no cloud service is selected. It does not attest backend privacy, accelerator execution, target VM/boot certification or a stable release. Review the report locally before sharing; kernel/architecture and candidate hardware IDs may be visible. Failures return nonzero. A local model test is not a physical accelerator test.
+
+Follow-up local evidence (Debian 13): 85 GEN II and five GEN I tests passed; strict certificate role checks, supervisor restart and two-node TLS process smoke passed. The target evidence command completed a real CPU trial; the model was not requested. Fedora and browser retests remain pending.
