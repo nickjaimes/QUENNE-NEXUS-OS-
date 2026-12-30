@@ -23,7 +23,7 @@ class RegistryTests(unittest.TestCase):
 class LaunchTests(unittest.TestCase):
     def test_pinned_plan(self):
         argv=launch_plan(IMAGE)
-        for flag in ["--remote=false","--network=none","--pull=never","--read-only","--cap-drop=ALL","--pids-limit=128","--memory=512m","--cpus=1","--timeout=60","--image-volume=ignore"]:
+        for flag in ["--remote=false","--network=none","--pull=never","--read-only","--cap-drop=ALL","--pids-limit=128","--memory=512m","--cpus=1","--timeout=60","--image-volume=ignore","--systemd=false","--cgroups=enabled"]:
             self.assertIn(flag,argv)
         self.assertEqual(argv[-1],IMAGE)
     def test_injection_rejected(self):
@@ -41,12 +41,17 @@ class LaunchTests(unittest.TestCase):
         runner.assert_not_called()
     @patch("native_launch.os.geteuid",return_value=1000)
     def test_rootless_required(self,_):
-        runner=Mock(return_value=Mock(stdout=json.dumps({"host":{"security":{"rootless":False},"cgroupsVersion":"v2"}})))
+        runner=Mock(return_value=Mock(stdout=json.dumps({"host":{"security":{"rootless":False},"cgroupVersion":"v2","cgroupControllers":["cpu","memory","pids"]}})))
+        with self.assertRaises(ValueError):execute(IMAGE,approved=True,runner=runner)
+        self.assertEqual(runner.call_count,1)
+    @patch("native_launch.os.geteuid",return_value=1000)
+    def test_missing_cgroup_controllers_refused(self,_):
+        runner=Mock(return_value=Mock(stdout=json.dumps({"host":{"security":{"rootless":True},"cgroupVersion":"v2","cgroupControllers":["memory"]}})))
         with self.assertRaises(ValueError):execute(IMAGE,approved=True,runner=runner)
         self.assertEqual(runner.call_count,1)
     @patch("native_launch.os.geteuid",return_value=1000)
     def test_approved_command_handoff(self,_):
-        runner=Mock(side_effect=[Mock(stdout=json.dumps({"host":{"security":{"rootless":True},"cgroupsVersion":"v2"}})),Mock(returncode=7)])
+        runner=Mock(side_effect=[Mock(stdout=json.dumps({"host":{"security":{"rootless":True},"cgroupVersion":"v2","cgroupControllers":["cpu","memory","pids"]}})),Mock(returncode=7)])
         self.assertEqual(execute(IMAGE,approved=True,runner=runner),7)
         self.assertEqual(runner.call_args.args[0],launch_plan(IMAGE))
 if __name__=="__main__":unittest.main()

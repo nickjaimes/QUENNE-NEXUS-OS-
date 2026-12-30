@@ -18,7 +18,7 @@ def launch_plan(image):
     if not ("." in registry or ":" in registry or registry=="localhost"):
         raise ValueError("Fully qualified registry host required")
     # Do not inherit proxy variables or share host namespaces/mounts.
-    return [PODMAN,"--remote=false",*base[1:-1],"--http-proxy=false","--ipc=private","--pid=private","--image-volume=ignore","--timeout=60",image]
+    return [PODMAN,"--remote=false",*base[1:-1],"--http-proxy=false","--ipc=private","--pid=private","--image-volume=ignore","--systemd=false","--cgroups=enabled","--timeout=60",image]
 
 def execute(image, *, approved=False, runner=subprocess.run):
     argv=launch_plan(image)
@@ -30,8 +30,11 @@ def execute(image, *, approved=False, runner=subprocess.run):
         raise ValueError("Install rootless Podman locally before launch")
     info=runner([PODMAN,"--remote=false","info","--format","json"],capture_output=True,text=True,check=True,timeout=15)
     host=json.loads(info.stdout).get("host",{})
-    if host.get("security",{}).get("rootless") is not True or host.get("cgroupsVersion")!="v2":
+    if host.get("security",{}).get("rootless") is not True or host.get("cgroupVersion")!="v2":
         raise ValueError("Rootless Podman and cgroup v2 required")
+    controllers=host.get("cgroupControllers")
+    if not isinstance(controllers,list) or not {"cpu","memory","pids"}.issubset(controllers):
+        raise ValueError("Required delegated CPU, memory and PID controllers unavailable")
     # A missing local image fails because pull=never. No user-supplied flags or argv.
     result=runner(argv,check=False)
     return result.returncode
