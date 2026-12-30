@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {validateRegister,reconcileRegistry,validLaunchImage}=require('./registry.js');
+const schema='quenne-official-register-v1',repos=[{id:'1',name:'Renamed',status:'Source available'}];
+test('stable IDs reconcile renamed repos and do not guess names',()=>{const rows=reconcileRegistry({schema,records:[{number:187,title:'Old',repositoryId:'1'},{number:188,title:'Renamed'},{number:189,title:'Unlisted',repositoryId:'2'}]},repos);assert.equal(rows[0].repository,'Renamed');assert.equal(rows[1].mapping,'Unmapped');assert.equal(rows[2].mapping,'Not in public catalog')});
+test('duplicate and invalid number, IDs, category rejected',()=>{for(const records of [[{number:1,title:'A'},{number:1,title:'B'}],[{number:true,title:'A'}],[{number:1,title:'A',repositoryId:1}],[{number:1,title:'A',kind:'Executable'}]])assert.throws(()=>validateRegister({schema,records}))});
+test('untrusted titles remain data and unknown fields stripped',()=>assert.deepEqual(validateRegister({schema,records:[{number:1,title:'<img src=x>',secret:'not retained'}]}).records,[{number:1,title:'<img src=x>',kind:'Unknown',repositoryId:null}]));
+test('digest pinned launch plan inputs only',()=>{const img='registry.example.org/app@sha256:'+'a'.repeat(64);assert.ok(validLaunchImage(img));for(const x of [img+';id','--privileged','registry.example.org/app:latest','app/test@sha256:'+'a'.repeat(64)])assert.equal(validLaunchImage(x),false)});

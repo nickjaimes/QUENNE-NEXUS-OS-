@@ -1,0 +1,30 @@
+name: NEXUS Application Center validation
+on:
+  push:
+    branches: [gen-iii-development]
+    paths:
+      - 'gen3/application_center/**'
+      - 'gen3/live/prepare.py'
+      - '.github/workflows/registry-validation.yml'
+  pull_request:
+    branches: [gen-iii-development]
+    paths:
+      - 'gen3/application_center/**'
+      - 'gen3/live/prepare.py'
+      - '.github/workflows/registry-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry-runtime-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s gen3/application_center -v
+      - run: node --test gen3/application_center/test-*.cjs

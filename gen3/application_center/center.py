@@ -8,6 +8,7 @@ import time
 from compatibility import assess_repo
 from dependencies import inspect
 from lifecycle import sample, runtime_report
+from registry import load_json, reconcile
 from sync import discover, difference, validate_rows, read_cache, write_cache, TTL
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -46,7 +47,7 @@ def filter_rows(rows, query):
 
 def main():
     import tkinter as tk
-    from tkinter import ttk, messagebox
+    from tkinter import ttk, messagebox, filedialog
     catalog = load_catalog()
     cached = read_cache()
     if cached is not None:
@@ -139,7 +140,18 @@ def main():
             output.configure(state="normal");output.delete("1.0","end");output.insert("end",value);output.configure(state="disabled")
         threading.Thread(target=worker,daemon=True).start();check()
     ttk.Button(frame,text="Local lifecycle & resources",command=monitor_local).pack(anchor="w",pady=4)
-    ttk.Label(frame,text="Secure APT: quenne-secure-install · Runtime: quenne-runtime · Monitor: quenne-lifecycle").pack(anchor="w")
+    def official_register():
+        path=filedialog.askopenfilename(title="Open founder-approved official register",filetypes=[("JSON","*.json")])
+        if not path:return
+        try:
+            result=reconcile(load_json(path),catalog)
+        except (ValueError,OSError,TypeError,KeyError,AttributeError) as err:
+            messagebox.showerror("Registry rejected",str(err));return
+        view=tk.Toplevel(root);view.title("Official application reconciliation")
+        output=tk.Text(view,width=90,height=26,wrap="word");output.pack(fill="both",expand=True)
+        output.insert("end",json.dumps(result,indent=2));output.configure(state="disabled")
+    ttk.Button(frame,text="Reconcile official register (JSON)",command=official_register).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Secure APT: quenne-secure-install · Runtime: quenne-runtime · Monitor: quenne-lifecycle · Native: quenne-launch").pack(anchor="w")
     events = queue.Queue()
     busy = False
     def refresh():

@@ -31,3 +31,22 @@ python3 -m unittest discover -s gen3/application_center -v
 node --test gen3/application_center/test-*.cjs
 ```
 Tests include live Linux resource and same-user process samples in the development executor, mocked GitHub updates, real empty temporary Python venvs, record-state validation, and report import rules. Actual target-machine monitoring, cgroup enforcement, live browser API behavior, container/application execution and a new ISO boot remain unverified. A fresh live-image build stages the quenne-lifecycle wrapper. Official app numbering remains independently governed.
+
+## Phase VI — Unified Application Registry & Native Execution Integration
+
+The repository directory is not a numbered application register. Import the founder-approved register using this JSON schema (empty starter, never invented numbers):
+```json
+{"schema":"quenne-official-register-v1","records":[]}
+```
+Each supplied record has a unique positive integer number, title, optional kind (Unknown, Web, Linux, Python, Node.js, Container, Research, Other), and optional repositoryId (decimal string or null). Match by stable public GitHub ID, not names. A missing ID remains unmapped; an ID not in the public catalog remains unverified; name changes retain mapping by ID. Multiple official works can share a repository. A mapping does not prove release, executable compatibility, or source authenticity. Private repository data and credentials must remain outside the public catalog. The browser stores the imported register locally and supports manual mappings, search, export and clear; it never uploads the register or launches native code.
+
+Native commands from the development checkout:
+```sh
+python3 gen3/application_center/registry.py official-register.json
+python3 gen3/application_center/registry.py official-register.json --catalog synchronized-public-catalog.json
+python3 gen3/application_center/native_launch.py plan REGISTRY/IMAGE@sha256:DIGEST
+python3 gen3/application_center/native_launch.py run REGISTRY/IMAGE@sha256:DIGEST
+```
+Replace placeholders using a reviewed image already present in the local Podman image store. The live-image preparation stages quenne-registry and quenne-launch wrappers. Podman is not bundled or installed by Phase VI; install a trusted distribution package independently if desired. Native execution accepts a fully qualified digest-pinned image only, checks the process is non-root and Podman rootless/cgroup v2, requires an interactive RUN confirmation, disables pulls, network, proxy forwarding, image-declared volumes, host PID/IPC sharing and privilege escalation. The container has a read-only root filesystem, 128 PID, 512 MiB memory, one CPU and 60 second runtime limits. No arbitrary arguments, mounts, repository builds or package installs are accepted. These are defense-in-depth constraints, not an assurance that running untrusted images is safe. No image is automatically produced or bound to an official application from registry content. The browser generates instructions only.
+
+Verification: 61 Python and 40 JavaScript automated tests, including registry schema, duplicate rejection, stable identity, unmapped records, guarded launch command construction, mocked rootless checks and approval refusal. Browser QA verified 16 checks, including import confirmation, exact mapping, local persistence, unsafe launch rejection, dark theme and four viewport widths. No reviewed project container was available to execute, no target-machine Podman compatibility or ISO boot is certified, and no official numbered register was supplied for reconciliation. The native runtime remains a candidate.
