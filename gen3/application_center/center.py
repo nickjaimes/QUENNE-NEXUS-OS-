@@ -1,0 +1,91 @@
+"""QUENNE application browser: public metadata only; never executes repo code."""
+import json
+import re
+import webbrowser
+from pathlib import Path
+from urllib.parse import urlsplit
+
+CATALOG = Path(__file__).with_name("catalog.json")
+VALID = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+def load_catalog(path=CATALOG):
+    catalog = json.loads(Path(path).read_text(encoding="utf-8"))
+    if catalog["owner"] != "nickjaimes":
+        raise ValueError("Unexpected GitHub owner")
+    for row in catalog["repositories"]:
+        repository_url(row["name"])
+    for row in catalog["webApps"]:
+        web_url(row["url"])
+    return catalog
+
+def repository_url(name):
+    if not VALID.fullmatch(name) or name in (".", ".."):
+        raise ValueError("Invalid repository name")
+    return "https://github.com/nickjaimes/" + name
+
+def web_url(url):
+    parts = urlsplit(url)
+    if (parts.scheme != "https" or not parts.hostname or
+        not parts.hostname.endswith(".chatgpt.site") or parts.username or
+        parts.password or parts.port is not None or parts.path not in ("", "/") or
+        parts.query or parts.fragment):
+        raise ValueError("Unexpected web app URL")
+    return url
+
+def filter_rows(rows, query):
+    terms = query.lower().split()
+    return [r for r in rows if all(t in r["name"].lower() for t in terms)]
+
+def main():
+    import tkinter as tk
+    from tkinter import ttk, messagebox
+    catalog = load_catalog()
+    root = tk.Tk()
+    root.title("QUENNE NEXUS OS — Application Center")
+    root.geometry("850x620")
+    root.minsize(600, 420)
+    frame = ttk.Frame(root, padding=18)
+    frame.pack(fill="both", expand=True)
+    ttk.Label(frame, text="QUENNE Application Center", font=("TkDefaultFont", 20, "bold")).pack(anchor="w")
+    ttk.Label(frame, text="Public source and web app directory · " + catalog["date"]).pack(anchor="w", pady=8)
+    query, mode = tk.StringVar(), tk.StringVar(value="GitHub repositories")
+    ttk.Combobox(frame, textvariable=mode, values=("GitHub repositories","Public web apps"), state="readonly").pack(fill="x")
+    ttk.Entry(frame, textvariable=query).pack(fill="x", pady=8)
+    count = ttk.Label(frame)
+    count.pack(anchor="w")
+    tree = ttk.Treeview(frame, columns=("status",), show="tree headings", selectmode="browse")
+    tree.heading("#0",text="Name")
+    tree.heading("status",text="Status")
+    tree.column("#0",width=520)
+    tree.column("status",width=180)
+    tree.pack(fill="both",expand=True,pady=8)
+    current = []
+    def draw(*_):
+        nonlocal current
+        web = mode.get() == "Public web apps"
+        current = filter_rows(catalog["webApps" if web else "repositories"], query.get())
+        tree.delete(*tree.get_children())
+        for i, r in enumerate(current):
+            tree.insert("", "end", iid=str(i), text=r["name"], values=(r.get("status","Public web app"),))
+        count.configure(text=f"{len(current)} matches · Native compatibility not assessed")
+    def open_selected(*_):
+        selected=tree.selection()
+        if not selected:
+            return
+        r=current[int(selected[0])]
+        try:
+            url=web_url(r["url"]) if mode.get()=="Public web apps" else repository_url(r["name"])
+            if not webbrowser.open(url, new=2):
+                messagebox.showinfo("Open manually", url)
+        except (ValueError,OSError) as err:
+            messagebox.showerror("Unable to open", str(err))
+    ttk.Button(frame,text="Open selected in browser",command=open_selected).pack(anchor="w")
+    ttk.Label(frame,text="No installation or execution is performed. Private repositories are excluded.").pack(anchor="w",pady=8)
+    query.trace_add("write",draw)
+    mode.trace_add("write",draw)
+    tree.bind("<Double-1>",open_selected)
+    draw()
+    root.mainloop()
+
+if __name__ == "__main__":
+    main()
