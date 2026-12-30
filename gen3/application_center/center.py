@@ -6,6 +6,7 @@ import queue
 import threading
 import time
 from compatibility import assess_repo
+from dependencies import inspect
 from sync import discover, difference, validate_rows, read_cache, write_cache, TTL
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -103,7 +104,11 @@ def main():
         output.configure(state="disabled")
         result_queue=queue.Queue()
         def worker():
-            try: result_queue.put(json.dumps(assess_repo(name),indent=2))
+            try:
+                assessment=assess_repo(name)
+                try: report=inspect(assessment)
+                except Exception as err: report={"status":"Dependency analysis unavailable: "+str(err)}
+                result_queue.put(json.dumps({"assessment":assessment,"dependencyReport":report,"runtimeCommands":{"prepare":["quenne-runtime","prepare",assessment["name"],assessment["commit"]],"select":["quenne-runtime","select",assessment["name"],assessment["commit"]]}},indent=2))
             except Exception as err: result_queue.put("Assessment unavailable; installation not approved: "+str(err))
         def check():
             if not view.winfo_exists():return
@@ -112,8 +117,8 @@ def main():
             output.configure(state="normal");output.delete("1.0","end");output.insert("end",value);output.configure(state="disabled")
         threading.Thread(target=worker,daemon=True).start()
         check()
-    ttk.Button(frame,text="Assess selected repository",command=assess_selected).pack(anchor="w",pady=4)
-    ttk.Label(frame,text="Secure APT install: quenne-secure-install install <approved ID>").pack(anchor="w")
+    ttk.Button(frame,text="Assess repository and dependencies",command=assess_selected).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Secure APT: quenne-secure-install · Isolated runtime: quenne-runtime").pack(anchor="w")
     events = queue.Queue()
     busy = False
     def refresh():
