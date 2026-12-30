@@ -7,6 +7,7 @@ import threading
 import time
 from compatibility import assess_repo
 from dependencies import inspect
+from lifecycle import sample, runtime_report
 from sync import discover, difference, validate_rows, read_cache, write_cache, TTL
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -118,7 +119,27 @@ def main():
         threading.Thread(target=worker,daemon=True).start()
         check()
     ttk.Button(frame,text="Assess repository and dependencies",command=assess_selected).pack(anchor="w",pady=4)
-    ttk.Label(frame,text="Secure APT: quenne-secure-install · Isolated runtime: quenne-runtime").pack(anchor="w")
+    def monitor_local():
+        selected=tree.selection()
+        name=current[int(selected[0])]["name"] if selected and mode.get()=="GitHub repositories" else None
+        view=tk.Toplevel(root);view.title("Local lifecycle and resource sample")
+        output=tk.Text(view,width=90,height=30,wrap="word");output.pack(fill="both",expand=True)
+        output.insert("end","Sampling Linux-visible resources…")
+        output.configure(state="disabled")
+        q=queue.Queue()
+        def worker():
+            try:
+                result={"resources":sample(),"runtime":runtime_report(name) if name else None}
+                q.put(json.dumps(result,indent=2))
+            except Exception as err:q.put("Measurement unavailable: "+str(err))
+        def check():
+            if not view.winfo_exists():return
+            try:value=q.get_nowait()
+            except queue.Empty:root.after(150,check);return
+            output.configure(state="normal");output.delete("1.0","end");output.insert("end",value);output.configure(state="disabled")
+        threading.Thread(target=worker,daemon=True).start();check()
+    ttk.Button(frame,text="Local lifecycle & resources",command=monitor_local).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Secure APT: quenne-secure-install · Runtime: quenne-runtime · Monitor: quenne-lifecycle").pack(anchor="w")
     events = queue.Queue()
     busy = False
     def refresh():

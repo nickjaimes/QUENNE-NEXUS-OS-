@@ -1,29 +1,33 @@
-# QUENNE NEXUS OS — Unified Application Ecosystem Phase IV
-Intelligent Dependency Management & Isolated Application Runtime · 31 December 2026
+# QUENNE NEXUS OS — Unified Application Ecosystem Phase V
+Intelligent Application Lifecycle & Adaptive Resource Management · 31 December 2026
 
-## Discovery and dependency evidence
-Phase II public discovery and Phase III pinned compatibility evidence and curated APT install gates remain available. Phase IV retrieves recognized regular root manifests (`requirements.txt`, `package.json`) at the assessed immutable commit, bounds response size, decodes UTF-8 and parses a conservative subset. Simple Python requirements and Node runtime/dev/optional/peer dependency declarations are shown. Direct URLs, local references, requirement includes, markers, extras, unsupported expressions and nonstandard declarations are counted for manual review; their raw values are not exported. Differing literal exact pins for the same normalized name are flagged for review, not definitively resolved conflicts; ranges, PEP 440 equivalence, transitive graph, lockfiles, pyproject.toml and other ecosystems are not resolved. No scripts are executed; no package manager is invoked. Private repos remain excluded.
+Phases II–IV retain public discovery, pinned compatibility and dependency evidence, gated curated APT installs, empty versioned Python environments and container plans.
 
-## Native runtime
-In Linux with Python 3 venv available:
+## Native read-only lifecycle monitor
 ```sh
-python3 gen3/application_center/dependencies.py REPOSITORY
-python3 gen3/application_center/runtime.py prepare REPOSITORY COMMIT_SHA
-python3 gen3/application_center/runtime.py list REPOSITORY
-python3 gen3/application_center/runtime.py select REPOSITORY COMMIT_SHA
+python3 gen3/application_center/lifecycle.py sample --seconds 0.5 --workload ai
+python3 gen3/application_center/lifecycle.py sample --seconds 1 --pid YOUR_PID
+python3 gen3/application_center/lifecycle.py runtimes REPOSITORY
+python3 gen3/application_center/lifecycle.py updates REPOSITORY
 ```
-Prepare creates a new empty Python venv, without pip, system-site packages, repository checkout or dependencies, under the user's XDG data directory (`quenne-nexus/runtimes`). The supplied commit is a version label, not a verified checkout; use an assessed commit from the app center. Existing versions are never overwritten. The selection record can be switched to a prior complete environment without deleting other versions. This does not automatically launch applications, change the active shell interpreter, restore application data, implement package rollback, or authenticate later environment modifications. A Python venv provides package separation, not a security sandbox.
+Replace PID and repository placeholders. Linux CPU utilization is the delta of aggregate /proc/stat ticks over the chosen sampling interval; memory uses MemAvailable; disk uses the filesystem containing the runtime root (or its nearest existing ancestor). These are Linux-visible measurements, not necessarily cgroup limits or the physical machine's full capacity; logical CPU count is descriptive. Optional PID sampling is restricted to same-user processes, checks start-time consistency and reports CPU as a percentage of one core (can exceed 100%) and resident set size. A disappearing or inaccessible process yields no process measurement. No process is started, stopped, signaled or modified. This is a snapshot tool, not a continuous daemon.
 
+The runtime lifecycle report distinguishes prepared/selected/incomplete local records by metadata and venv configuration presence. It never executes an environment or asserts application running/healthy, and is not an integrity attestation. The update report compares the selected commit against the observed default-branch commit; difference may be newer, older or unrelated and requires review. No update installed or approved.
+
+Advisory profiles use configurable-in-code thresholds: CPU and memory >=85%, storage >=90%; below 60% across the three metrics indicates headroom for benchmarking, not a capacity guarantee. QUADRA-EDGE recommendations are CPU/classical baseline or hardware evaluation/simulation guidance only. No accelerator discovery or resource-limit enforcement is claimed. No cgroup, scheduling, governor, storage cleanup, package update or runtime selection changes are made.
+
+## Web dashboard
+Open Lifecycle & Resources. Import JSON output locally in the browser or use labeled hypothetical percentages. Example exports in the intended Linux system:
 ```sh
-python3 gen3/application_center/runtime.py container-plan registry.example/project/image@sha256:YOUR_64_HEX_DIGEST
+quenne-lifecycle sample --seconds 1 > resource-sample.json
+quenne-lifecycle runtimes REPOSITORY > runtime-records.json
+quenne-lifecycle updates REPOSITORY > update-review.json
 ```
-Replace the example digest with a reviewed digest. The command emits a plan only, for locally present, digest-pinned OCI images with rootless Podman, no network, no host mounts, read-only container filesystem, dropped capabilities and resource limits. It never pulls, builds or runs an image. Actual host support, image identity and security review remain necessary.
+These commands create local report files when explicitly run. Import does not upload the file to a server or authenticate its provenance. Browser update review reads public GitHub metadata only, subject to API limits. No host telemetry is read from the browser, no command is executed and no resource policy is applied. The native Application Center includes a local measurement and record overview.
 
-The live-image source stages `quenne-dependencies` and `quenne-runtime` wrappers. A new ISO and boot validation are still needed. Web Application Center offers dependency report export, runtime plan export and restricted container plan export; no browser process runs Linux commands. GitHub synchronization and the official institutional application count remain separate.
-
-## Local verification
+## Verification
 ```sh
 python3 -m unittest discover -s gen3/application_center -v
-node --test gen3/application_center/test-catalog-sync.cjs gen3/application_center/test-compatibility.cjs gen3/application_center/test-dependencies.cjs
+node --test gen3/application_center/test-*.cjs
 ```
-Tests use mocked public API responses and mocked APT installs, and create real empty temporary virtual environments, verifying pip is absent, duplicate refusal and version selection. Actual dependency installation, application execution, container execution, live API behavior and fresh ISO boot are unverified.
+Tests include live Linux resource and same-user process samples in the development executor, mocked GitHub updates, real empty temporary Python venvs, record-state validation, and report import rules. Actual target-machine monitoring, cgroup enforcement, live browser API behavior, container/application execution and a new ISO boot remain unverified. A fresh live-image build stages the quenne-lifecycle wrapper. Official app numbering remains independently governed.

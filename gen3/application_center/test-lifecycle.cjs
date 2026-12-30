@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const ctx=vm.createContext({});vm.runInContext(['catalog-sync.js','compatibility.js','lifecycle.js'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n')+';globalThis.api={lifecycleRecommend,validateLifecycleImport,updateComparison}',ctx);
+const a=ctx.api,sha='a'.repeat(40),other='b'.repeat(40);
+const fixture={schema:'quenne-resource-sample-v1',source:'linux-local',sampledAt:1,sampleWindowSeconds:.5,cpuUsedPercent:45,memory:{usedPercent:50,totalBytes:100,availableBytes:50},storage:{usedPercent:60,totalBytes:100,freeBytes:40},process:null};
+test('thresholds and advisory only',()=>{const r=a.lifecycleRecommend(85,85,90,'quantum');assert.equal(r.pressure.length,3);assert.equal(r.automaticChanges,false);assert.match(r.route,/Classical simulator/)});
+test('no pressure',()=>assert.equal(a.lifecycleRecommend(15,20,25,'general').pressure.length,0));
+test('reject invalid numbers',()=>{assert.throws(()=>a.lifecycleRecommend(NaN,20,25,'general'));assert.throws(()=>a.lifecycleRecommend(101,20,25,'general'))});
+test('resource sample import',()=>assert.equal(a.validateLifecycleImport(fixture).kind,'sample'));
+test('reject bad report',()=>{assert.throws(()=>a.validateLifecycleImport({...fixture,cpuUsedPercent:1000}));assert.throws(()=>a.validateLifecycleImport({...fixture,memory:{usedPercent:12,totalBytes:40,availableBytes:90}}))});
+test('runtime report import',()=>assert.equal(a.validateLifecycleImport({schema:'quenne-runtime-lifecycle-v1',name:'demo',selectedCommit:sha,versions:[{commit:sha,state:'selected',recordHealth:'prepared',running:null}]}).kind,'runtimes'));
+test('duplicate or inconsistent runtime rejected',()=>{const v={commit:sha,state:'selected',recordHealth:'prepared',running:null};assert.throws(()=>a.validateLifecycleImport({schema:'quenne-runtime-lifecycle-v1',name:'demo',selectedCommit:sha,versions:[v,v]}));assert.throws(()=>a.validateLifecycleImport({schema:'quenne-runtime-lifecycle-v1',name:'demo',selectedCommit:null,versions:[v]}))});
+test('update comparison never approves',()=>{assert.equal(a.updateComparison(sha,sha).status,'Same commit');assert.equal(a.updateComparison(sha,other).approved,false);assert.throws(()=>a.updateComparison('main',other))});
+test('reject forged approval in imported update',()=>assert.throws(()=>a.validateLifecycleImport({schema:'quenne-update-review-v1',name:'demo',selectedCommit:sha,observedCommit:other,approved:true,installed:false})));
