@@ -2,6 +2,10 @@
 import json
 import re
 import webbrowser
+import queue
+import threading
+import time
+from sync import discover, difference, validate_rows, read_cache, write_cache, TTL
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -12,6 +16,7 @@ def load_catalog(path=CATALOG):
     catalog = json.loads(Path(path).read_text(encoding="utf-8"))
     if catalog["owner"] != "nickjaimes":
         raise ValueError("Unexpected GitHub owner")
+    validate_rows(catalog["repositories"])
     for row in catalog["repositories"]:
         repository_url(row["name"])
     for row in catalog["webApps"]:
@@ -40,6 +45,9 @@ def main():
     import tkinter as tk
     from tkinter import ttk, messagebox
     catalog = load_catalog()
+    cached = read_cache()
+    if cached is not None:
+        catalog["repositories"] = cached["rows"]
     root = tk.Tk()
     root.title("QUENNE NEXUS OS — Application Center")
     root.geometry("850x620")
@@ -48,6 +56,8 @@ def main():
     frame.pack(fill="both", expand=True)
     ttk.Label(frame, text="QUENNE Application Center", font=("TkDefaultFont", 20, "bold")).pack(anchor="w")
     ttk.Label(frame, text="Public source and web app directory · " + catalog["date"]).pack(anchor="w", pady=8)
+    status = tk.StringVar(value="Last known snapshot · "+catalog["date"])
+    ttk.Label(frame, textvariable=status, wraplength=760).pack(anchor="w",pady=4)
     query, mode = tk.StringVar(), tk.StringVar(value="GitHub repositories")
     ttk.Combobox(frame, textvariable=mode, values=("GitHub repositories","Public web apps"), state="readonly").pack(fill="x")
     ttk.Entry(frame, textvariable=query).pack(fill="x", pady=8)
@@ -80,6 +90,68 @@ def main():
         except (ValueError,OSError) as err:
             messagebox.showerror("Unable to open", str(err))
     ttk.Button(frame,text="Open selected in browser",command=open_selected).pack(anchor="w")
+    events = queue.Queue()
+    busy = False
+    def refresh():
+        nonlocal busy
+        if busy:
+            return
+        busy = True
+        sync_button.configure(state="disabled")
+        status.set("Discovering public repositories…")
+        previous = list(catalog["repositories"])
+        def worker():
+            try:
+                rows = discover()
+                result = {"syncedAt":time.time(),"rows":rows,"changes":difference(previous,rows)}
+                message = "Synchronized"
+                try:
+                    write_cache(result)
+                except OSError:
+                    message += " (session only; cache unavailable)"
+                events.put((result,message))
+            except Exception as err:
+                events.put((None,"Sync unavailable; last known catalog retained: "+str(err)))
+        threading.Thread(target=worker,daemon=True).start()
+    def poll():
+        nonlocal busy, cached
+        try:
+            result,message = events.get_nowait()
+            busy = False
+            sync_button.configure(state="normal")
+            if result is not None:
+                cached = result
+                catalog["repositories"] = result["rows"]
+                changes = result["changes"]
+                status.set(f"{message} · {len(changes['added'])} new · {len(changes['removed'])} no longer listed · {len(changes['renamed'])} renamed")
+                draw()
+            else:
+                status.set(message)
+        except queue.Empty:
+            pass
+        root.after(150,poll)
+    sync_button=ttk.Button(frame,text="Sync with GitHub",command=refresh)
+    sync_button.pack(anchor="w",pady=6)
+    def show_changes():
+        if not cached:
+            messagebox.showinfo("Discovery changes","Synchronize to compare with the last snapshot.")
+            return
+        c=cached["changes"]
+        view=tk.Toplevel(root);view.title("Discovery changes")
+        text=tk.Text(view,width=80,height=22,wrap="word");text.pack(fill="both",expand=True)
+        for label,key in (("Added","added"),("No longer public/listed","removed"),("Renamed","renamed")):
+            items=c[key]
+            text.insert("end",label+f" ({len(items)})\n")
+            for item in items:
+                text.insert("end", (item if isinstance(item,str) else item["from"]+" → "+item["to"])+"\n")
+            text.insert("end","\n")
+        text.configure(state="disabled")
+    ttk.Button(frame,text="View discovery changes",command=show_changes).pack(anchor="w")
+    poll()
+    if cached is None or time.time()-cached["syncedAt"]>=TTL:
+        root.after(250,refresh)
+    else:
+        status.set("Showing recent synchronized catalog · "+time.strftime("%Y-%m-%d %H:%M",time.localtime(cached["syncedAt"])))
     ttk.Label(frame,text="No installation or execution is performed. Private repositories are excluded.").pack(anchor="w",pady=8)
     query.trace_add("write",draw)
     mode.trace_add("write",draw)

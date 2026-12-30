@@ -27,7 +27,7 @@ CONFIG = ("lb","config","--mode","debian","--distribution","trixie","--architect
           "--archive-areas","main","--debian-installer","none",
           "--bootappend-live","boot=live components username=quenne hostname=quenne-nexus console=tty0 console=ttyS0,115200n8 loglevel=4",
           "--apt-secure","true","--apt-recommends","true","--iso-volume","QUENNE_NEXUS_B6")
-NATIVE = ("gen3/desktop/desktop.py","gen3/software_center/software_center.py","gen3/software_center/catalog.json","gen3/live/hardware.py","gen3/application_center/center.py","gen3/application_center/catalog.json")
+NATIVE = ("gen3/desktop/desktop.py","gen3/software_center/software_center.py","gen3/software_center/catalog.json","gen3/live/hardware.py","gen3/application_center/center.py","gen3/application_center/catalog.json","gen3/application_center/sync.py")
 SERVICE = """[Unit]
 Description=QUENNE live boot smoke marker
 After=multi-user.target
