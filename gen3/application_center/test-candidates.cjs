@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {candidateRows,candidateSummary,validateCandidateReviews}=require('./candidates.js');
+const repos=[{id:'1',name:'A',status:'Source available'},{id:'2',name:'B',status:'Empty'}],official={records:[]},review={schema:'quenne-candidate-review-v1',records:[]};
+test('provisional rows are unnumbered and unverified',()=>{const rows=candidateRows(repos,official,review);assert.deepEqual(candidateSummary(rows),{publicRepositories:2,sourceAvailable:1,reviewed:0,applicationCandidates:0,officialMappedRepositories:0,nativeVerified:0});assert.deepEqual(rows[0].officialNumbers,[])});
+test('stable ID retains decision across rename and official reconciliation',()=>{const result=candidateRows([{id:'1',name:'Renamed',status:'Source available'}],{records:[{number:42,repositoryId:'1'}]},{...review,records:[{repositoryId:'1',decision:'Application candidate'}]});assert.equal(result[0].decision,'Application candidate');assert.deepEqual(result[0].officialNumbers,[42]);assert.equal(result[0].nativeVerified,false)});
+test('review decisions cannot claim verification or duplicate IDs',()=>{for(const records of [[{repositoryId:'1',decision:'Verified'}],[{repositoryId:'1',decision:'Excluded'},{repositoryId:'1',decision:'Needs review'}]])assert.throws(()=>validateCandidateReviews({...review,records}))});
+test('unknown decisions are not reassigned to new repositories',()=>assert.equal(candidateSummary(candidateRows(repos,official,{...review,records:[{repositoryId:'9',decision:'Excluded'}]})).reviewed,0));
