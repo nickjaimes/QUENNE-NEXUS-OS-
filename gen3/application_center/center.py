@@ -5,6 +5,7 @@ import webbrowser
 import queue
 import threading
 import time
+from compatibility import assess_repo
 from sync import discover, difference, validate_rows, read_cache, write_cache, TTL
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -90,6 +91,29 @@ def main():
         except (ValueError,OSError) as err:
             messagebox.showerror("Unable to open", str(err))
     ttk.Button(frame,text="Open selected in browser",command=open_selected).pack(anchor="w")
+    def assess_selected():
+        selected=tree.selection()
+        if not selected or mode.get()!="GitHub repositories":
+            messagebox.showinfo("Compatibility","Select a GitHub repository to assess.")
+            return
+        name=current[int(selected[0])]["name"]
+        view=tk.Toplevel(root);view.title("Compatibility evidence — "+name)
+        output=tk.Text(view,width=90,height=26,wrap="word");output.pack(fill="both",expand=True)
+        output.insert("end","Inspecting public GitHub metadata…")
+        output.configure(state="disabled")
+        result_queue=queue.Queue()
+        def worker():
+            try: result_queue.put(json.dumps(assess_repo(name),indent=2))
+            except Exception as err: result_queue.put("Assessment unavailable; installation not approved: "+str(err))
+        def check():
+            if not view.winfo_exists():return
+            try: value=result_queue.get_nowait()
+            except queue.Empty:root.after(150,check);return
+            output.configure(state="normal");output.delete("1.0","end");output.insert("end",value);output.configure(state="disabled")
+        threading.Thread(target=worker,daemon=True).start()
+        check()
+    ttk.Button(frame,text="Assess selected repository",command=assess_selected).pack(anchor="w",pady=4)
+    ttk.Label(frame,text="Secure APT install: quenne-secure-install install <approved ID>").pack(anchor="w")
     events = queue.Queue()
     busy = False
     def refresh():

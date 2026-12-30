@@ -1,13 +1,21 @@
-# QUENNE NEXUS OS — Unified Application Ecosystem Phase II
-Development source · 31 December 2026
+# QUENNE NEXUS OS — Unified Application Ecosystem Phase III
+Intelligent Application Compatibility & Secure Installation · 31 December 2026
 
-The public catalog is a dynamically refreshable repository discovery layer, not the official numbered application register. It includes stable GitHub repository IDs and recognizes added, renamed and no-longer-listed repositories. The bundled snapshot is the offline fallback. Open the desktop launcher for an automatic refresh when cache is older than one hour, or click Sync with GitHub for a manual refresh. Sync fetches the public account's repository pages without credentials and only commits the local cache after a complete validated response. Failed requests retain the last known catalog. GitHub pagination is not transactional: concurrent account changes can affect a scan; duplicate records abort it. The 100-page safety cap is not an application count limit; larger scans need a revised strategy. Private repositories are not discovered, and no source is executed or installed automatically. Catalog changes are not application approvals or compatibility certificates.
+Phase II's dynamic public GitHub discovery and cache continue to work. The new evidence-based classifier fetches public repository metadata, the default branch commit and its root Git tree, verifies the pinned tree SHA, and reports recognized runtime/packaging and license file markers. It never clones, executes or installs code. Nine marker groups cover Python, Node.js, Rust, Go, JVM, containers, static web, Debian packaging and native build systems. A marker indicates possible tooling, not validated dependencies, license terms, vulnerability status or Linux support; nested projects require further review. Private, malformed, truncated or mismatched responses fail closed. GitHub API requests may be rate-limited; no credentials are requested.
 
-## Run on Linux
+## Linux development checkout
 ```sh
 python3 gen3/application_center/center.py
-python3 -m unittest discover -s gen3/application_center -v
+python3 gen3/application_center/compatibility.py QUENNE-NEXUS-OS-
+python3 gen3/application_center/secure_install.py plan git
 ```
-The live-image preparation recipe stages the launcher and its sync module. A fresh ISO build and boot test remain necessary. Native browser launching requires a graphical desktop; online discovery requires connectivity to api.github.com. The web implementation uses the same unauthenticated public API, browser-local cache, pagination and fallback. GitHub may rate-limit or block requests. Native cache is stored in the user's XDG cache directory; browser cache is local to the browser. Neither writes to GitHub.
+The native live-image build recipe stages the launcher and two command wrappers: `quenne-assess REPOSITORY` and `quenne-secure-install plan APP_ID` (or `install APP_ID`). A fresh ISO build is required. For an explicitly approved *curated* package, run `quenne-secure-install install git` only from the intended Debian-compatible Linux test environment. This runs APT's simulation first, refusing failures, then requests the exact interactive approval phrase and leaves normal APT confirmation enabled. No shell is invoked, no GitHub source runs, and unauthenticated/insecure repository options, package removals, downgrades and held-package changes are not enabled. The configured host APT keys, repositories and package manager remain part of the trust boundary; review them before installing. No general GitHub installer, remote install, rollback guarantee or compatibility certification is provided. The existing Software Center retains its separate commands.
 
-For the institutional application register, reconcile repository IDs and official application numbers independently with MUSE when available. No fixed 187 limit is imposed.
+The web Application Center has an Assess button and downloadable evidence and plan JSON. The web planner cannot execute system commands. Browser cache and native cache remain local.
+
+## Tests
+```sh
+python3 -m unittest discover -s gen3/application_center -v
+node --test gen3/application_center/test-catalog-sync.cjs gen3/application_center/test-compatibility.cjs
+```
+Native install execution is mocked in tests. Live API behavior, actual APT transactions, Linux GUI behavior and a new ISO boot remain unverified. Official application numbers remain independently governed.
