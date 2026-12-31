@@ -63,3 +63,20 @@ python3 gen3/application_center/candidate_registry.py --official official-regist
 The staged live-image launcher is quenne-candidates. A report may be saved locally; no native code or GitHub project executes. Review decisions and numbered application records are not authenticated by the importer. No claim is made that all 431 repositories are independent applications. Actual rootless execution and a new ISO build remain unverified.
 
 Validation: 66 Python tests, 44 JavaScript tests, 15 candidate-registry browser checks (including 320/390/430/768px, dark theme, persisted triage, synthetic official mapping and mocked pinned assessment). Real source compatibility remains per-project; no live test result is fabricated.
+
+## Phase VII — Intelligent Application Testing & Native Execution Verification
+
+Phase VII adds a separate Application Verification Center. Inspect one public repository at a time: its stable numeric GitHub ID must match the selected catalog row, source is pinned to a commit, and root manifest markers generate review-oriented test profiles. These profiles do not install dependencies or run project code. A manually entered commit remains operator-supplied evidence. Private repository discovery and official numbers are not fabricated.
+
+### Native verification commands
+From a development checkout:
+```sh
+python3 gen3/application_center/verification.py probe --output local-probe.json
+python3 gen3/application_center/verification.py plan --repo-id REPOSITORY_ID --commit FULL_COMMIT_SHA --image REGISTRY/IMAGE@sha256:DIGEST
+python3 gen3/application_center/verification.py container --repo-id REPOSITORY_ID --commit FULL_COMMIT_SHA --image REGISTRY/IMAGE@sha256:DIGEST --output quenne-native-report.json
+```
+Replace placeholders with reviewed local inputs. The staged live-image wrapper is quenne-verify. Output paths must be new files. The built-in fixture uses the local Python interpreter with isolated flags, an empty environment, temporary working directory and ten-second timeout; it checks a known hash and deterministic sum. A real development Linux probe report is stored under evidence/development-probe.json. This is not an application or user-device test. The container action additionally requires an interactive typed VERIFY and delegates to the Phase VI rootless launcher, refusing root, missing delegated controllers or unsafe image names. No pull, source build, new packages, arbitrary commands, or remote execution are attempted. The container uses a local digest-pinned image only; the association with a source commit is operator-asserted and not proven by the verifier.
+
+Outcomes distinguish expected fixed-probe output, zero/nonzero container exit, reserved Podman/command error codes (125–127), and blocked/error without an exit code. Zero exit alone does not prove the application completed a functional test or is safe. No report grants installation or certification. No automated project test code is executed by the hosted browser. The browser validates JSON format, limits collections to 250 records, rejects conflicting report IDs, deduplicates identical reports, stores locally, supports export and explicit clear, and flags a report whose source commit differs from the currently inspected source pin. Imported evidence is unauthenticated; a successful-looking JSON file is not trusted execution proof.
+
+Validation: 76 Python and 51 JavaScript tests, plus 20 browser checks at 320/390/430/768px covering dark theme, mocked pinned-source profile, manual plan generation, approval, inconsistent/conflicting evidence rejection, persistence and filters. The fixed Python fixture executes in real development Linux. Container calls in tests are mocked; no Podman installation or reviewed app image was present in the development environment. Actual application execution, target-machine compatibility, and new ISO boot remain unverified.

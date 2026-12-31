@@ -1,0 +1,12 @@
+{
+  "schema": "quenne-native-evidence-v1",
+  "reportId": "a995b1bb-047f-44d2-9cd8-dafc60e616bd",
+  "createdAt": "2026-12-30T23:57:36.226Z",
+  "kind": "builtin-probe",
+  "hostSystem": "Linux",
+  "architecture": "x86_64",
+  "durationMs": 20,
+  "outcome": "probe-pass",
+  "exitCode": 0,
+  "probe": "quenne-fixed-v1"
+}

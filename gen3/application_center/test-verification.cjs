@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {recommendVerification,validateNativeEvidence,mergeEvidence,testPlanIdentity}=require('./verification.js');
+const probe={schema:'quenne-native-evidence-v1',reportId:'00000000-0000-4000-8000-000000000001',createdAt:'2026-12-30T23:57:00.000Z',kind:'builtin-probe',hostSystem:'Linux',architecture:'x86_64',durationMs:20,outcome:'probe-pass',exitCode:0,probe:'quenne-fixed-v1'};
+const img='registry.example.org/app@sha256:'+'b'.repeat(64),commit='a'.repeat(40);
+const container={...probe,reportId:'00000000-0000-4000-8000-000000000002',kind:'container-smoke',repositoryId:'123',commit,image:img,imageBinding:'operator-asserted',outcome:'exit-zero'};
+test('profiles use known runtime markers only',()=>{assert.deepEqual(recommendVerification([{runtime:'Python'},{runtime:'Python'},{runtime:'Fake'}]).map(x=>x.runtime),['Python']);assert.equal(recommendVerification([])[0].runtime,'Unknown')});
+test('valid probe and container reports are distinct',()=>{assert.equal(validateNativeEvidence(probe).repositoryId,undefined);assert.equal(validateNativeEvidence(container).imageBinding,'operator-asserted');assert.equal(validateNativeEvidence({...probe,untrusted:'discard'}).untrusted,undefined)});
+test('false success, reserved exit codes and forged schema rejected',()=>{for(const r of [{...probe,exitCode:1},{...container,outcome:'exit-zero',exitCode:125},{...container,outcome:'exit-nonzero',exitCode:125},{...container,imageBinding:'verified'},{...container,commit:'HEAD'},{...probe,createdAt:'2026-02-30T00:00:00.000Z'}])assert.throws(()=>validateNativeEvidence(r))});
+test('blocked report cannot have exit code',()=>{assert.equal(validateNativeEvidence({...container,outcome:'blocked-or-error',exitCode:null}).exitCode,null);assert.throws(()=>validateNativeEvidence({...container,outcome:'blocked-or-error'}))});
+test('duplicate reports deduplicated; conflicting IDs rejected',()=>{assert.equal(mergeEvidence([probe],[probe,container]).length,2);assert.throws(()=>mergeEvidence([probe],[{...probe,durationMs:21}]))});
+test('collection limit enforced',()=>assert.throws(()=>mergeEvidence([],Array(251).fill(probe))));
+test('native plan is identity-bound and no shell input',()=>{const p=testPlanIdentity('123',commit,img);assert.equal(p.executed,false);assert.equal(p.run[0],'quenne-verify');assert.equal(p.imageBinding,'operator-asserted');assert.throws(()=>testPlanIdentity('123',commit,img+';id'));assert.throws(()=>testPlanIdentity('123','HEAD',img))});

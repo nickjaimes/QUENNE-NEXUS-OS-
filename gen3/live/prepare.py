@@ -27,7 +27,7 @@ CONFIG = ("lb","config","--mode","debian","--distribution","trixie","--architect
           "--archive-areas","main","--debian-installer","none",
           "--bootappend-live","boot=live components username=quenne hostname=quenne-nexus console=tty0 console=ttyS0,115200n8 loglevel=4",
           "--apt-secure","true","--apt-recommends","true","--iso-volume","QUENNE_NEXUS_B6")
-NATIVE = ("gen3/desktop/desktop.py","gen3/software_center/software_center.py","gen3/software_center/catalog.json","gen3/live/hardware.py","gen3/application_center/center.py","gen3/application_center/catalog.json","gen3/application_center/sync.py","gen3/application_center/compatibility.py","gen3/application_center/secure_install.py","gen3/application_center/dependencies.py","gen3/application_center/runtime.py","gen3/application_center/lifecycle.py","gen3/application_center/registry.py","gen3/application_center/native_launch.py","gen3/application_center/candidate_registry.py")
+NATIVE = ("gen3/desktop/desktop.py","gen3/software_center/software_center.py","gen3/software_center/catalog.json","gen3/live/hardware.py","gen3/application_center/center.py","gen3/application_center/catalog.json","gen3/application_center/sync.py","gen3/application_center/compatibility.py","gen3/application_center/secure_install.py","gen3/application_center/dependencies.py","gen3/application_center/runtime.py","gen3/application_center/lifecycle.py","gen3/application_center/registry.py","gen3/application_center/native_launch.py","gen3/application_center/candidate_registry.py","gen3/application_center/verification.py")
 SERVICE = """[Unit]
 Description=QUENNE live boot smoke marker
 After=multi-user.target
@@ -94,6 +94,7 @@ def prepare(source,work):
     write(base,"usr/local/bin/quenne-registry","#!/bin/sh\nexec python3 /opt/quenne/gen3/application_center/registry.py \"$@\"\n",0o755)
     write(base,"usr/local/bin/quenne-launch","#!/bin/sh\nexec python3 /opt/quenne/gen3/application_center/native_launch.py \"$@\"\n",0o755)
     write(base,"usr/local/bin/quenne-candidates",'#!/bin/sh\nexec python3 /opt/quenne/gen3/application_center/candidate_registry.py "$@"\n',0o755)
+    write(base,"usr/local/bin/quenne-verify",'#!/bin/sh\nexec python3 /opt/quenne/gen3/application_center/verification.py "$@"\n',0o755)
     write(base,"usr/local/bin/quenne-hardware","#!/bin/sh\nexec python3 /opt/quenne/gen3/live/hardware.py \"$@\"\n",0o755)
     write(base,"usr/local/bin/quenne-web-lab","#!/bin/sh\nexec python3 -m http.server 8765 --bind 127.0.0.1 --directory /opt/quenne/web\n",0o755)
     write(base,"usr/share/applications/quenne-desktop.desktop","[Desktop Entry]\nType=Application\nName=QUENNE Desktop\nExec=quenne-desktop\nIcon=computer\nTerminal=false\nCategories=System;\n")
