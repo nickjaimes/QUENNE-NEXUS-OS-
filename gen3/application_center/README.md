@@ -80,3 +80,23 @@ Replace placeholders with reviewed local inputs. The staged live-image wrapper i
 Outcomes distinguish expected fixed-probe output, zero/nonzero container exit, reserved Podman/command error codes (125–127), and blocked/error without an exit code. Zero exit alone does not prove the application completed a functional test or is safe. No report grants installation or certification. No automated project test code is executed by the hosted browser. The browser validates JSON format, limits collections to 250 records, rejects conflicting report IDs, deduplicates identical reports, stores locally, supports export and explicit clear, and flags a report whose source commit differs from the currently inspected source pin. Imported evidence is unauthenticated; a successful-looking JSON file is not trusted execution proof.
 
 Validation: 76 Python and 51 JavaScript tests, plus 20 browser checks at 320/390/430/768px covering dark theme, mocked pinned-source profile, manual plan generation, approval, inconsistent/conflicting evidence rejection, persistence and filters. The fixed Python fixture executes in real development Linux. Container calls in tests are mocked; no Podman installation or reviewed app image was present in the development environment. Actual application execution, target-machine compatibility, and new ISO boot remain unverified.
+
+## Phase VIII — Intelligent Application Packaging & Verified Distribution
+
+The Package Distribution workspace generates manual packaging plans for reviewed, already-built artifacts and verifies selected local archives against release descriptors; it does not install or execute uploaded applications. The native builder creates deterministic ZIP_STORED bundles with a canonical manifest containing artifact SHA-256 hashes, sizes, identity, version and operator-supplied source pin. Input artifacts must be regular non-symlink files with safe unique basenames (1–32 files, 16 MiB each, 32 MiB total). Output paths must be new. Native verification checks the detached descriptor, archive size and digest, canonical manifest, all artifact hashes, safe member names and types, and rejects inconsistent or duplicate entries without extracting the archive.
+
+Example from the repository root, with reviewed inputs and real IDs substituted:
+```sh
+python3 gen3/application_center/distribution.py build --name app --version 1.0.0 --repo-id REPO_ID --commit FULL_COMMIT --output app-1.0.0.zip -- app.deb
+python3 gen3/application_center/distribution.py verify app-1.0.0.zip app-1.0.0.release.json
+python3 gen3/application_center/distribution.py fingerprint publisher.pem
+python3 gen3/application_center/distribution.py sign app-1.0.0.zip app-1.0.0.release.json --private-key publisher-private.pem --output app.sig
+python3 gen3/application_center/distribution.py verify app-1.0.0.zip app-1.0.0.release.json --signature app.sig --public-key publisher.pem --key-sha256 TRUSTED_SHA256
+python3 gen3/application_center/build_demo_package.py NEW_OUTPUT_DIR
+```
+
+The staged live-image wrapper is quenne-package. For browser verification export the publisher's public key as SPKI DER with `openssl pkey -pubin -in publisher.pem -outform DER -out publisher.der`. Obtain the expected SHA-256 public-key fingerprint independently of the archive and signature. Ed25519 verification authenticates the descriptor against that pinned key, not the safety of the artifact or the operator's claimed source identity. Browser verification checks archive bytes and optional signature only; use the native verifier for inner member checks. No production signing key is provisioned or published. Only temporary test keys were used.
+
+The downloadable unsigned development fixture contains an actual Debian package with a fixed, harmless Python probe. Its extracted probe was executed without installing the package. The bundle was rebuilt byte-for-byte identically with the available development toolchain. Its descriptor and build evidence are under evidence/. It is not a general-purpose application release or production trust certificate.
+
+Validation: 91 Python tests, 57 JavaScript tests, and 12 Chromium browser checks (320/390/430/768px no horizontal overflow, dark theme, plan validation, real archive integrity, tamper rejection and real ephemeral Ed25519 verification). This does not verify physical iOS Safari, actual installation, target-machine compatibility, new ISO boot, or packaging of the complete GitHub candidate catalog. Official application numbering remains subject to the institute register.

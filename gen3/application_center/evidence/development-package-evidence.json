@@ -1,0 +1,16 @@
+{
+  "artifact": "quenne-nexus-probe_1.0.0_all.deb",
+  "sha256": "ea8f1e61630ba3b577df2ca6644f931924aef825e98c8a8b69f5fef333d95e0d",
+  "fixtureExecution": "pass",
+  "installed": false,
+  "bundleVerification": {
+    "schema": "quenne-package-verification-v1",
+    "name": "quenne-nexus-probe",
+    "version": "1.0.0",
+    "sha256": "79aa682c49a000216bcd9ec17cecfb262ab954ab2990fe108c1ab1bbfdff11b7",
+    "artifacts": 1,
+    "integrity": "match",
+    "publisherTrust": "not-established",
+    "installed": false
+  }
+}
