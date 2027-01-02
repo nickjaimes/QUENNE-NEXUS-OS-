@@ -1,0 +1,27 @@
+name: QUENNE Phase IX native deployment validation
+on:
+  workflow_dispatch:
+  push:
+    branches: [gen-iii-development]
+    paths: ['gen3/deployment/**', '.github/workflows/nexus-native-deployment.yml']
+permissions:
+  contents: read
+jobs:
+  native-user-space:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dedicated virtual display and native Tk tools
+        run: sudo apt-get update && sudo apt-get install -y python3-tk xvfb xauth x11-utils
+      - name: Run staged native CLI and graphical smoke checks
+        run: |
+          xvfb-run -a /usr/bin/python3 gen3/deployment/validate_native.py --source-commit "$(git rev-parse HEAD)" --gui --output "$RUNNER_TEMP/native-validation.json"
+      - name: Upload native deployment evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase-ix-native-deployment-evidence
+          path: ${{ runner.temp }}/native-validation.json
+          if-no-files-found: error
+          retention-days: 14
