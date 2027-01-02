@@ -1,0 +1,53 @@
+{
+  "schema": "quenne-supervised-macbook-validation-v1",
+  "validation_id": "QNX-PHASE-IX-MAC-001",
+  "date_jst": "2027-01-02",
+  "candidate": "0.3.0-beta.6.2",
+  "iso_sha256": "2d7c239046a0abac3f376b141afd9b7e038c28e884601aec861e2341c99ed3ce",
+  "reference_firmware_ci_run": 53283924228,
+  "scope": "Founder-operated VirtualBox guest on real Intel MacBook host; not bare-metal deployment",
+  "evidence_method": "Engineering review of operator-supplied photographs of terminal outputs and visible windows during supervised session. Sanitized transcription; no raw personal screenshots, serial numbers, account names or host filesystem paths published. No agent access to physical machine.",
+  "host": {
+    "model_identifier": "MacBookPro16,4",
+    "architecture": "x86_64",
+    "memory_bytes": 34359738368,
+    "macos_reported_version": "26.7.5",
+    "virtualbox_reported_version": "7.2.4r170995"
+  },
+  "vm_configuration": {
+    "memory_mib": 8192,
+    "vcpus": 4,
+    "video_memory_mib": 128,
+    "graphics_controller": "VMSVGA",
+    "firmware": "EFI",
+    "accelerate_3d": false,
+    "network_adapters": ["none", "none", "none", "none", "none", "none", "none", "none"],
+    "virtual_hard_disk_attached": false,
+    "shared_folders_list_empty_observed": true
+  },
+  "checks": [
+    {"id":"iso-integrity","status":"passed","basis":"Photographed host shasum -a 256 output matched the reference ISO digest exactly."},
+    {"id":"uefi-boot","status":"passed","basis":"VM showed Running; guest uname -m returned x86_64 and ls /sys/firmware/efi listed config_table, efivars, fw_platform_size, fw_vendor, mok-variables, runtime, runtime-map and systab."},
+    {"id":"xfce","status":"passed","basis":"Visible XFCE live desktop in running VirtualBox window; host boot observation approximately 20:54 JST."},
+    {"id":"quenne-desktop","status":"passed","basis":"quenne-desktop command and graphical Desktop window visible; local Linux session ready. No third-party application launched."},
+    {"id":"application-center","status":"passed","basis":"quenne-applications command and Application Center window visible."},
+    {"id":"offline-catalog","status":"passed","basis":"Catalog retained offline; 431 matches displayed with native compatibility not assessed. Sync unavailable because networking was disabled."},
+    {"id":"diskless-live","status":"passed","basis":"Guest lsblk displayed loop0 (1.2G, RO=1, /run/live/rootfs/filesystem.squashfs) and sr0 (1.2G, RO=1, /run/live/medium), no hard disk listed."},
+    {"id":"guest-network-isolation","status":"passed","basis":"Guest ip link listed only loopback lo; host showvminfo listed all eight virtual NICs none."}
+  ],
+  "shutdown": {
+    "status": "operator_reported_powered_off",
+    "note": "Initial poweroff command returned command not found. Operator then reported successfully powered off after being offered systemctl poweroff or XFCE graphical shutdown; exact method and final powered-off state were not independently photographed."
+  },
+  "incident": {
+    "symptom":"VirtualBox GUI settings save failed with VERR_FILE_NOT_FOUND / NS_ERROR_FAILURE; expected VM subdirectory absent.",
+    "resolution":"Operator created missing VM subdirectory, applied VBoxManage modifyvm with 128 MiB VRAM, disabled NIC1 and 3D acceleration, then showed a saved .vbox file and verified configuration. Successful subsequent boot observed.",
+    "scope":"Host-side VM configuration incident; no ISO defect established."
+  },
+  "verdict": "supervised_virtual_live_boot_passed",
+  "physical_compatibility_certified": false,
+  "secure_boot_certified": false,
+  "production_installation_certified": false,
+  "phase_x_authorized": false,
+  "remaining": ["bare-metal boot with explicit test-device approval", "physical Wi-Fi, sound, display, input, storage, thermal, suspend and battery validation", "Secure Boot and signed release", "third-party native application compatibility", "production installation and recovery validation"]
+}
