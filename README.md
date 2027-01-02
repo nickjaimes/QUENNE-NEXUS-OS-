@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+## QUADRA-EDGE persistent performance memory v1.0
+
+Versioned local SQLite profiles, measured recalibration, explicit promotion, monitoring and rollback. In the disposable CPU-only demonstration, a smoothing route improved while an intentionally reversed probability route was rejected. See [engineering guide](gen3/PERFORMANCE-MEMORY-QUADRA-EDGE.md) and [measured evidence](gen3/performance-memory-evidence.json). Phase IX physical validation remains pending; Phase X has not begun.
+
 ## QUADRA-EDGE multi-workload intelligence & adaptive performance learning
 
 [Multi-workload pilot guide](gen3/MULTIWORKLOAD-QUADRA-EDGE.md) · 3 January 2027 JST. Four numerical tasks, eight contexts (4/16 cases), two CPU-backed implementations, 144 calibration observations with correctness-gated EWMA learning. Frozen profile succeeded on all eight distinct synthetic evaluation batches; 7/8 selected the specialized formula and 7/8 had the fastest held-out median. [Receipt](gen3/multiworkload-results.json) and [profile](gen3/multiworkload-profile.json). No physical accelerator, end-to-end speed, energy or cross-hardware claim. Phase IX and Phase X gate unchanged.
