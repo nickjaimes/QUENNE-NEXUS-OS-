@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+## QUADRA-EDGE adaptive feature optimization & engine selection
+
+[Adaptive pilot guide](gen3/ADAPTIVE-QUADRA-EDGE.md) · 3 January 2027 JST. 199 validation policy trials; selected 32 ranked raw pixels, 314/359 historical holdout correct (87.47%) vs same-fit raw baseline 317/359 (88.30%). Observed median 4.197 ms vs 8.710 ms per 64 cases (51.8% reduction, three additional errors). [Measured receipt](gen3/adaptive-feature-results.json) and [frozen model](gen3/adaptive-feature-model.json). No fresh holdout, specialized accelerator, energy, or cross-hardware verification. Phase IX ISO and Phase X gate unchanged.
+
 ## QUADRA-EDGE real-world dataset validation & cross-hardware protocol
 
 [Real-world benchmark guide](gen3/REALWORLD-QUADRA-EDGE.md) · 2 January 2027 JST. Labeled 1,797-image handwritten digits dataset, held-out 359 images, fixed nearest-centroid classifier. Raw baseline 89.14%; four-engine transformed feature fusion 79.39% and slower on the one measured development executor. [Raw benchmark receipt](gen3/realworld-benchmark-results.json). Matching-receipt comparator is implemented; independent hosts remain pending. Phase IX and Phase X unchanged.
