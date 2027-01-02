@@ -1,7 +1,7 @@
 # Phase IX — Native deployment validation and release gate
 QUENNE Research Institute · 2 January 2027 JST
 
-**Status: candidate.** This is supplemental validation of the Phase IX commit 04aed1ef6c0ae315ab404b31cd803de5c7603eeb. It is intentionally separate from the running ISO firmware workflow. No boot code or image inputs are modified by this supplemental change.
+**Status: candidate.** This is supplemental validation of the Phase IX commit 04aed1ef6c0ae315ab404b31cd803de5c7603eeb. It is intentionally separate from the completed ISO firmware workflow. No boot code or image inputs are modified by this supplemental change.
 
 ## Evidence
 The [Phase IX firmware run](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/53283924228) built the fresh ISO, verified checksum/boot catalog and uploaded the candidate; both diskless BIOS and UEFI checks passed with zero exits. The downloaded evidence ZIP SHA-256 matched GitHub metadata; both raw serial logs matched receipt SHA-256 and exact version-specific marker, and both receipts report the same unchanged ISO SHA-256: `2d7c239046a0abac3f376b141afd9b7e038c28e884601aec861e2341c99ed3ce`. See [BIOS receipt](evidence/bios-receipt.json), [UEFI receipt](evidence/uefi-receipt.json), and [CI native report](evidence/native-validation.json).
@@ -20,7 +20,7 @@ The source commit argument is operator-asserted outside CI. The supplemental [na
 - BIOS and UEFI receipt for matching ISO hash: passed; both markers and log hashes independently checked.
 - Staged Linux CLI/process checks: passed in development executor.
 - Actual mapped Tk windows on dedicated virtual X display: passed, 11/11 CI checks.
-- XFCE session and user workflows **inside the booted ISO**: unverified. The original marker-time screenshots were black; the [separate guest display observation workflow](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/workflows/nexus-guest-display.yml) reuses the exact artifact and captures a later display plus two fixed launcher attempts. Screenshots require human review.
+- XFCE session and two QUENNE launcher windows **inside the booted ISO**: observed under UEFI QEMU. The original marker-time screenshots were black; the [separate guest display observation workflow](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/53285326155) reused the exact artifact and captured the XFCE desktop, QUENNE Desktop and Application Center. Visual review confirms all three; the offline catalog displayed 431 matches, explicitly not assessed for native compatibility. Network sync was unavailable as expected. [Artifact and screenshot review](evidence/guest-display-report.json). No third-party app launch, full interactive workflow, BIOS graphical observation or physical operation is claimed.
 - Physical Intel/AMD target, Wi-Fi, sound, display, input, storage, battery/thermal/suspend: unverified.
 - Secure Boot, signed release, installer and production deployment: unverified.
 

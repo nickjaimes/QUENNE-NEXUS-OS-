@@ -1,0 +1,57 @@
+{
+  "schema": "quenne-guest-display-evidence-v1",
+  "iso_sha256": "2d7c239046a0abac3f376b141afd9b7e038c28e884601aec861e2341c99ed3ce",
+  "firmware": "uefi",
+  "scope": "diskless no-network QEMU; screenshots require human review",
+  "boot_marker": true,
+  "captures": [
+    {
+      "file": "desktop-before.ppm",
+      "sha256": "2f71e0dc4b13338046e51e4190b338d058b0f7b28ff61624ba127b053dd1a00b"
+    },
+    {
+      "file": "desktop-launch.ppm",
+      "sha256": "27f2bd504c6c6e002da384758457c81815e451782dcdc2a068d17b335b6cdb83"
+    },
+    {
+      "file": "application-center-launch.ppm",
+      "sha256": "f6aecd006dcad7a3486de583e9ac8da5f5493d7cfad22ac5b1d31aff01cb23c4"
+    }
+  ],
+  "graphical_certified": false,
+  "physical_certified": false,
+  "iso_unchanged": true,
+  "review": {
+    "date_jst": "2027-01-02",
+    "method": "Visual review of lossless PNG conversions from artifact PPM captures; not a comprehensive functional test",
+    "artifact_id": 18461145940,
+    "artifact_sha256": "c33016dc4563450e5b573ca53ea8948ce06a56733541bab0b25b7767f3b1b7b8",
+    "run_id": 53285326155,
+    "observations": [
+      {
+        "capture": "desktop-before",
+        "status": "observed",
+        "detail": "XFCE desktop, panel and icons visible",
+        "png_sha256": "acac5bd58ccffc35d6df835c0b562b6bee9ea45fa80aa1128168f2b635202f8f"
+      },
+      {
+        "capture": "desktop-launch",
+        "status": "observed",
+        "detail": "QUENNE Desktop window visibly open; local Linux session ready",
+        "png_sha256": "908e5a16e0b9d8f5f4f35433e4742f2b458699aa7af28ec121e6efac16306284"
+      },
+      {
+        "capture": "application-center-launch",
+        "status": "observed",
+        "detail": "QUENNE Application Center visibly open; bundled public catalog 431 matches, native compatibility not assessed; network sync unavailable as expected in diskless offline test",
+        "png_sha256": "4baf37c32e61d270644e27445b9d2001766855bc0cc1768fbe94d6321a445904"
+      }
+    ],
+    "limitations": [
+      "UEFI QEMU only; BIOS graphics not tested",
+      "No third-party application installed or launched",
+      "No functional interaction beyond two launcher attempts",
+      "No hardware, Secure Boot, production installation or graphical certification"
+    ]
+  }
+}
