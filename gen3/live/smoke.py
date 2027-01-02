@@ -8,9 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 
-VERSION="0.3.0-beta.6.1"
-def marker(firmware):
-    return f"QUENNE_LIVE_BOOT_OK {VERSION} firmware={firmware}".encode()
+from boot_contract import VERSION, marker
 
 def observed(log,firmware):
     return log.is_file() and marker(firmware) in [line.strip() for line in log.read_bytes().splitlines()]
@@ -82,3 +80,4 @@ if __name__=="__main__":
     a=p.parse_args()
     if not 30<=a.timeout<=1200:p.error("timeout must be 30–1200 seconds")
     raise SystemExit(smoke(a.iso,a.firmware,a.timeout,a.log))
+

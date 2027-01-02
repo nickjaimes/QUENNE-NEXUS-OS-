@@ -1,0 +1,70 @@
+name: QUENNE Phase IX native boot assurance
+on:
+  workflow_dispatch:
+  push:
+    branches: [gen-iii-development]
+    paths: ['gen3/live/**', '.github/workflows/nexus-phase-ix.yml']
+permissions:
+  contents: read
+jobs:
+  build-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate preparation
+        run: |
+          python3 -m unittest discover -s gen3/live -v
+          bash -n gen3/live/build-live.sh
+      - name: Build candidate in dedicated Debian container
+        run: |
+          mkdir -p "$RUNNER_TEMP/nexus-live"
+          docker run --rm --privileged \
+            -v "$GITHUB_WORKSPACE:/src:ro" \
+            -v "$RUNNER_TEMP/nexus-live:/output" \
+            debian:trixie bash -euxc '
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update
+              apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools isolinux syslinux-common grub-efi-amd64-bin grub-pc-bin mtools dosfstools ca-certificates python3 rsync file
+              bash /src/gen3/live/build-live.sh /output/build
+            '
+      - name: Upload candidate and checksums (boot not yet certified)
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUENNE-NEXUS-PHASE-IX-amd64-candidate
+          path: |
+            ${{ runner.temp }}/nexus-live/build/live-image-amd64.hybrid.iso
+            ${{ runner.temp }}/nexus-live/build/SHA256SUMS
+            ${{ runner.temp }}/nexus-live/build/quenne-boot-record.txt
+            ${{ runner.temp }}/nexus-live/build/quenne-build-plan.json
+            ${{ runner.temp }}/nexus-live/build/quenne-isolinux.cfg
+            ${{ runner.temp }}/nexus-live/build/quenne-grub.cfg
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install VM test tools
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86 ovmf
+      - name: Diskless BIOS and UEFI smoke tests
+        run: |
+          image="$RUNNER_TEMP/nexus-live/build/live-image-amd64.hybrid.iso"
+          bios=0; uefi=0
+          python3 gen3/live/assurance.py boot "$image" --firmware bios --log "$RUNNER_TEMP/bios.log" --output "$RUNNER_TEMP/bios-receipt.json" || bios=$?
+          python3 gen3/live/assurance.py boot "$image" --firmware uefi --log "$RUNNER_TEMP/uefi.log" --output "$RUNNER_TEMP/uefi-receipt.json" || uefi=$?
+          printf 'BIOS exit=%s; UEFI exit=%s\n' "$bios" "$uefi" | tee "$RUNNER_TEMP/firmware-results.txt"
+          test "$bios" -eq 0 && test "$uefi" -eq 0
+      - name: Upload build and boot evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: QUENNE-PHASE-IX-validation-evidence
+          path: |
+            ${{ runner.temp }}/nexus-live/build/quenne-build.log
+            ${{ runner.temp }}/bios.log
+            ${{ runner.temp }}/uefi.log
+            ${{ runner.temp }}/bios.*.ppm
+            ${{ runner.temp }}/uefi.*.ppm
+            ${{ runner.temp }}/firmware-results.txt
+            ${{ runner.temp }}/bios-receipt.json
+            ${{ runner.temp }}/uefi-receipt.json
+          if-no-files-found: warn
+          retention-days: 7
+
