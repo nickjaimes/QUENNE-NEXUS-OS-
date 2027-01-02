@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+## QUADRA-EDGE real-world dataset validation & cross-hardware protocol
+
+[Real-world benchmark guide](gen3/REALWORLD-QUADRA-EDGE.md) · 2 January 2027 JST. Labeled 1,797-image handwritten digits dataset, held-out 359 images, fixed nearest-centroid classifier. Raw baseline 89.14%; four-engine transformed feature fusion 79.39% and slower on the one measured development executor. [Raw benchmark receipt](gen3/realworld-benchmark-results.json). Matching-receipt comparator is implemented; independent hosts remain pending. Phase IX and Phase X unchanged.
+
 ## QUADRA-EDGE practical workload pilot v1.0
 
 [Practical benchmark and reproduction guide](gen3/PRACTICAL-QUADRA-EDGE.md) · 2 January 2027 JST. Five synthetic practical workloads passed their numerical quality gates and seven local automated tests passed. Measured CPU timings and raw samples are recorded in [benchmark evidence](gen3/practical-benchmark-results.json); custom bounded inputs are supported by the local Python CLI. No specialized-hardware performance, field accuracy or energy advantage is claimed. This separate research track leaves the Phase IX ISO and physical release gate unchanged.
