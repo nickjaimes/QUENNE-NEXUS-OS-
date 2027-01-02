@@ -1,0 +1,379 @@
+{
+  "payload": {
+    "schema": "quenne-multiworkload-profile-v1",
+    "source_sha256": {
+      "multiworkload_intelligence.py": "892b06c96d34352ba5947e365268d263e26d1f9c13610955f6c1688609be9d5f",
+      "virtual_engines.py": "275d50a03451572062e9fb14a14e10c65248585983ada01f814630821ef12cbf",
+      "hypercore.py": "fabd773e85ed51a17c280400ce8bde789ae40987657efa4ac74d24b07ade89a3"
+    },
+    "calibration": {
+      "rounds": 9,
+      "alpha": 0.35,
+      "seed": 20270103,
+      "fixture_hashes": [
+        "085b5b8ae29cb3a626ab1f2d4da37916a003cfc33248b8b51815065b6bae093b",
+        "5fb140fd14c0ea9e46b05b47ae1e5669e19f9d4fe2b776116778118c57af5e02",
+        "5a14f4c31d894804640dcd811d56f1f9fef640be3a3a460cdd6d670c3f91e698",
+        "fd61b06d77ddf2cb1d0eecfb1f0f213854c35e2cd7c134019ff71b06909412bd",
+        "81a601d88543022f6b939122b515a4bde3aad8f22c7580f78c38950b0aaa6962",
+        "413d8929b81a4ddfc1f4d95d079c20f8a032d2c34883a62a61abd3731cadd154",
+        "38a9ddd4a30573c69469c37eaaca630f110156e0d259a652c69db641b9e477a6",
+        "a9e3f3b342162dc0e43e46bc230d6d0d644625f7c16696aab1fcd4b5aa6ac198",
+        "fba00aba7ad5905e467526ed9fc29c6828315e4c76e8be13701c6887c049ec0c",
+        "c1350490603fcc6fa8581bafe53b2f8be740cfbb906e6aa5ca9dc3b7c3feb1c0",
+        "d2a249c61ab2c9ab30ab177265f3f34461c40793533a271e469c8280fbd4b604",
+        "c8b093b4ab83aa53ccdd798187779e5a7cf384616b9de6fc0d4b6f958152e828",
+        "4fe0546315333091e794f29ac5cca1ca9ad00fea54df664f5ffda517226e6242",
+        "19d5d6f4b0738974cd48f1f5f52f501ca26a1e0462292f97ba55320c6688b76c",
+        "2239960bbad8c625d934dcc5a4f2d6d015aaafd3a01a4e4f2376d5e4177653f2",
+        "d13eb15b671f6fdb043158149fa8a7b4e00d7d0ebb7714115a8660b1900c102a",
+        "479686b83704bf6a23b643c341565f006e1a7f7d74669812cedfb77c7a0c0399",
+        "afc6342faad2dfb0cba26dbd496b0f77ab87746351479bd8b4d311c3cfc58527",
+        "74e37d547c03ada5922b3d223b9201796db57e11844e7dbce16f41ad5b6731fe",
+        "800f44be53cdc5f797742db0838d30ce5cc2c7ab734b01601d1f84d67b03c954",
+        "00c6c80f3aefc4bb3da42f0ef269f6b60103d7447bf12a14a8df4aee488e959b",
+        "c5312a7ca4dc820e826a374cd28b0e5b272380f4dd1574778ba3df5c360662af",
+        "aaccf48feaf15db3acb7b4e51a8e3bab56e5bdb24b6e0db0ce9eaac03a92593d",
+        "f8e95b650e51bd9d8fdfc140cf7ef72d5dc0c40bfa8cd20a69754f047c5d1210",
+        "9313928445773096327c09c247810a9da230cba9e9220e3f895140bf13d70a92",
+        "a6610fb82296d05222cbce10d7fd7eb28a6143cdc6ff837f0eecef4477affb7f",
+        "734a553aaa135f83d227e16c8fdf688521f33a95c6a3867acde78fe5176eaa38",
+        "5423ba2e5ad09a3b8981f7a8ee80bbec79b6b13a36f7855debcbef540597caa4",
+        "75c8d913e55455ba0eb4ac07a37245492ba98b9e2d3dc38d9661ba189979eec4",
+        "ac5f7849877052463ac3b5eb2ed65c872e6cd8b12822a384ce16c1de4aa51328",
+        "a44d4fe245c647f5c705583103272d7c3fbea191980bd0bfc393451a8e39a24b",
+        "34dc09ec1b42f2e542a40b4a57e15ee36795e46fe49e6991ab6769b61aac1f28",
+        "950ac9dcd4057d5ef900e5aed7be6fefa4ab678b51364f596b7030cc8fd31796",
+        "ee22052fe88c4b98d33a13e843735024c5d3af40975a7348c716c4038c2700b8",
+        "919e1ea23d9a54a0d0fb16d0a407ed498493b6da60aaa45bcb171f1e74c0ac52",
+        "2a9d4e6a1dc0658069bd43a7dddce31c09016a669b645005666b09c0a773e249",
+        "b1b429bdfeb736108022aed7eb3f6d2fa2c7ac177816d823e15b343713a17090",
+        "61694b04602f837db6da1a3e17aa6bddb4c8b122f155672b3d2b4502e39b2e8a",
+        "25e07d396ad7e1d76d2f57d1c453997e1fc7bfdca20f50d1ff8199c4a89bb625",
+        "f7301269371ac26fb973cc1b233a54c2ae31a3ee1a92f51b9b4677793656fec4",
+        "14171907f190856a5ff0e60a2537b05e3f861b6e9a4717c40101edf57494402d",
+        "313b25fe4066aa31cec85ae668aad69d465d14e33f3c95b3ae76f65d3532ed64",
+        "b0fb587d74452156121937383005d5fd9ce2f57ccc9ecafe541f0330140534af",
+        "57913e29f1d820f86df5b995ec274db804a0edb6be779f371e4c40925cf77adc",
+        "b07f9c35f4e17750a45194da347a73273368f90f509f017e69bcd050d6a2e5b0",
+        "ce89528b6c6e7225872727dc0c272268d98f5eac0aaa3df4748abb5e0597fee1",
+        "d75acde99efea37d77ea137735c2e6e8a8215d68f25cc61b7055a707d1e34ec6",
+        "8152e6aa12f60a397b84cc8cd77de0135b474e50c7748a21eb64597aeac7136e",
+        "ef6e39e9dd929b5bbbffef20c863fa2ca716890f7a7299a08858a5b062c505ed",
+        "6965be5fe00b0549f4c15f2cfd1c2eab28432f14b9e5ed7e2dd8c974e4a23516",
+        "186c8bda75cd7d8706c6c2b51a028f0465885c2b974747aa63d146f4e7ec71b7",
+        "ba7d5a2307c9680bad3725c0afecbe053d5dd739bbbbca2663aed3a731740bac",
+        "23be0318dcd48c0aedd8b619ecdb659f82a8936b463636ceb254cabdd1060160",
+        "472af63fc460c28544a381e6f72ea27b5b34097a4a7b248c3b3557d3ad5e7098",
+        "9a7c053ba0b1390b0771a07d3ab13be6afad31d1812e99c14cf360167e3eeab4",
+        "d7f7eb1c488ac853ab0451bdfb13f5234faae34c96047f91fb1e2973f9d5052d",
+        "c81a13e6167c3cbe8e32cf0205b5ef6a253cb1088e49be9a6e1bb8c1bceabe45",
+        "b4a867cc8877ec805968bb8c4673294eb42df6bf9337662aca211151107e962d",
+        "d93d9c0e661a4b4b8e3706fd915c02d80e251e33a99d28ff3c5510d1f770d722",
+        "13bea7017e8970f1ec58852fdc67e73c0bca8f7f2069437d3c77f75e77644eca",
+        "10cf95cb33690689abf9c6586fcf07e69bddd75a190a99b34a050d7a7157d4f7",
+        "e6fcd29465bc546af0394c93d75c8267e0a9c3e14f4f9bb234e89e85c2a5efc8",
+        "0828ca2da125ee166ff729272cd12fed9ecd16a9db4bf13f748553759ed6fde8",
+        "08ea70b3f9208fb346aba36abc78538321ae37325e4ce0d8dd5672345ca37b69",
+        "049b3208b79b8e3e4b6ff8b81bf9bbd22dc505da2d89d3ea8b1a2c679b133c15",
+        "df1028e2df7b08d888c2f3f75f1ab664b25208800245d090e98909a96071782f",
+        "15ed83f5fe7c5ba578f2bb8a553f851f9143a3d654b12ac198eba876149d1948",
+        "e6f6e75aeca496de87a3f69e5590c57599109f6a76c5b6c962e0ef2cb9ebfc45",
+        "282fac9df63f1fa8c848a77f0fb965f6531249657914cfdc777c1376df1db76b",
+        "5cc99e38dbe6a647fb04a43d7333909b85dea63649a2cbc0ec0acd6be65a7669",
+        "59437e8ec7357b67ac0d2b67dd88819bb2467d8257da210c859fa505695442ea",
+        "aa8fa6aee1e1a82de295ac551cbe6969b0fde8f12c33fcb53570416147fd3336"
+      ]
+    },
+    "choices": {
+      "smoothing:4": "general_engine",
+      "smoothing:16": "specialized_cpu",
+      "optical_difference:4": "specialized_cpu",
+      "optical_difference:16": "specialized_cpu",
+      "probability:4": "specialized_cpu",
+      "probability:16": "specialized_cpu",
+      "sustained_event:4": "specialized_cpu",
+      "sustained_event:16": "specialized_cpu"
+    },
+    "states": {
+      "smoothing:4": {
+        "general_engine": {
+          "samples_ms": [
+            0.017587,
+            0.010736,
+            0.009624,
+            0.009374,
+            0.009684,
+            0.009584,
+            0.008804,
+            0.009164,
+            0.008833
+          ],
+          "ewma_ms": 0.009383810173736368,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.003565,
+            0.002784,
+            0.003095,
+            0.003145,
+            0.203949,
+            0.002995,
+            0.002754,
+            0.002784,
+            0.002824
+          ],
+          "ewma_ms": 0.015429824007865665,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      },
+      "smoothing:16": {
+        "general_engine": {
+          "samples_ms": [
+            0.025308,
+            0.026049,
+            0.025338,
+            0.024797,
+            0.025238,
+            0.028503,
+            0.024557,
+            0.024767,
+            0.024877
+          ],
+          "ewma_ms": 0.025218498406682777,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.008963,
+            0.009004,
+            0.008693,
+            0.008934,
+            0.008643,
+            0.008753,
+            0.008703,
+            0.008773,
+            0.009084
+          ],
+          "ewma_ms": 0.008875898552053868,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      },
+      "optical_difference:4": {
+        "general_engine": {
+          "samples_ms": [
+            0.032019,
+            0.232892,
+            0.031948,
+            0.030657,
+            0.027422,
+            0.055594,
+            0.027141,
+            0.170717,
+            0.100622
+          ],
+          "ewma_ms": 0.09223065571754402,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.002814,
+            0.002433,
+            0.002614,
+            0.002503,
+            0.002304,
+            0.002364,
+            0.002313,
+            0.002504,
+            0.002564
+          ],
+          "ewma_ms": 0.0024823266151859764,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      },
+      "optical_difference:16": {
+        "general_engine": {
+          "samples_ms": [
+            0.108935,
+            0.212151,
+            0.110677,
+            0.109545,
+            0.133732,
+            0.110597,
+            0.10649,
+            0.108404,
+            0.107323
+          ],
+          "ewma_ms": 0.11143915364725095,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.007972,
+            0.007972,
+            0.007481,
+            0.007721,
+            0.007531,
+            0.007572,
+            0.007471,
+            0.007642,
+            0.007631
+          ],
+          "ewma_ms": 0.007614335795817969,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      },
+      "probability:4": {
+        "general_engine": {
+          "samples_ms": [
+            0.053641,
+            0.096406,
+            0.050657,
+            0.049995,
+            0.064648,
+            0.221494,
+            0.050557,
+            0.050617,
+            0.050556
+          ],
+          "ewma_ms": 0.06874567148563651,
+          "quality_pass": true,
+          "max_error": 4.986011603591578e-13
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.001693,
+            0.001502,
+            0.001442,
+            0.001462,
+            0.001492,
+            0.001342,
+            0.001633,
+            0.001502,
+            0.001592
+          ],
+          "ewma_ms": 0.0015397457654730859,
+          "quality_pass": true,
+          "max_error": 1.1102230246251565e-16
+        }
+      },
+      "probability:16": {
+        "general_engine": {
+          "samples_ms": [
+            0.224669,
+            1.070967,
+            0.234284,
+            0.300715,
+            0.221034,
+            0.424842,
+            0.19846,
+            0.198851,
+            0.47653
+          ],
+          "ewma_ms": 0.33994702745210015,
+          "quality_pass": true,
+          "max_error": 4.996003610813204e-13
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.004096,
+            0.003846,
+            0.004106,
+            0.003916,
+            0.003756,
+            0.003836,
+            0.004036,
+            0.004077,
+            0.004396
+          ],
+          "ewma_ms": 0.004130236567025391,
+          "quality_pass": true,
+          "max_error": 1.1102230246251565e-16
+        }
+      },
+      "sustained_event:4": {
+        "general_engine": {
+          "samples_ms": [
+            0.234584,
+            0.545174,
+            0.254715,
+            0.222847,
+            0.226602,
+            0.418392,
+            0.22522,
+            0.239351,
+            0.289177
+          ],
+          "ewma_ms": 0.2759438322545106,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.023936,
+            0.003996,
+            0.01304,
+            0.064767,
+            0.005558,
+            0.003906,
+            0.030456,
+            0.021312,
+            0.003986
+          ],
+          "ewma_ms": 0.015275630647678907,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      },
+      "sustained_event:16": {
+        "general_engine": {
+          "samples_ms": [
+            1.119831,
+            1.13228,
+            1.411923,
+            3.295888,
+            2.839179,
+            2.269628,
+            1.780008,
+            1.627969,
+            1.402478
+          ],
+          "ewma_ms": 1.7462134819549864,
+          "quality_pass": true,
+          "max_error": 0.0
+        },
+        "specialized_cpu": {
+          "samples_ms": [
+            0.041823,
+            0.030597,
+            0.049295,
+            0.033771,
+            0.025638,
+            0.034973,
+            0.048604,
+            0.351461,
+            0.033771
+          ],
+          "ewma_ms": 0.10845820760058697,
+          "quality_pass": true,
+          "max_error": 0.0
+        }
+      }
+    },
+    "environment": {
+      "system": "Linux",
+      "architecture": "x86_64",
+      "python": "3.12.16"
+    }
+  },
+  "digest": "ce05562100ae5418226cbb20d705dc1cc9dc82d45f954e235f2ba434df785078"
+}
