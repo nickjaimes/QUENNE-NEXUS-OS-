@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+## QUADRA-EDGE multi-workload intelligence & adaptive performance learning
+
+[Multi-workload pilot guide](gen3/MULTIWORKLOAD-QUADRA-EDGE.md) · 3 January 2027 JST. Four numerical tasks, eight contexts (4/16 cases), two CPU-backed implementations, 144 calibration observations with correctness-gated EWMA learning. Frozen profile succeeded on all eight distinct synthetic evaluation batches; 7/8 selected the specialized formula and 7/8 had the fastest held-out median. [Receipt](gen3/multiworkload-results.json) and [profile](gen3/multiworkload-profile.json). No physical accelerator, end-to-end speed, energy or cross-hardware claim. Phase IX and Phase X gate unchanged.
+
 ## QUADRA-EDGE adaptive feature optimization & engine selection
 
 [Adaptive pilot guide](gen3/ADAPTIVE-QUADRA-EDGE.md) · 3 January 2027 JST. 199 validation policy trials; selected 32 ranked raw pixels, 314/359 historical holdout correct (87.47%) vs same-fit raw baseline 317/359 (88.30%). Observed median 4.197 ms vs 8.710 ms per 64 cases (51.8% reduction, three additional errors). [Measured receipt](gen3/adaptive-feature-results.json) and [frozen model](gen3/adaptive-feature-model.json). No fresh holdout, specialized accelerator, energy, or cross-hardware verification. Phase IX ISO and Phase X gate unchanged.
