@@ -4,7 +4,7 @@ QUENNE Research Institute · 2 January 2027 JST
 **Status: candidate.** This is supplemental validation of the Phase IX commit 04aed1ef6c0ae315ab404b31cd803de5c7603eeb. It is intentionally separate from the running ISO firmware workflow. No boot code or image inputs are modified by this supplemental change.
 
 ## Evidence
-The [Phase IX firmware run](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/53283924228) built the fresh ISO, verified checksum/boot catalog and uploaded the candidate; BIOS/UEFI smoke stage was running at the recorded observation. Check the authoritative run for the final result and receipts.
+The [Phase IX firmware run](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/runs/53283924228) built the fresh ISO, verified checksum/boot catalog and uploaded the candidate; both diskless BIOS and UEFI checks passed with zero exits. The downloaded evidence ZIP SHA-256 matched GitHub metadata; both raw serial logs matched receipt SHA-256 and exact version-specific marker, and both receipts report the same unchanged ISO SHA-256: `2d7c239046a0abac3f376b141afd9b7e038c28e884601aec861e2341c99ed3ce`. See [BIOS receipt](evidence/bios-receipt.json), [UEFI receipt](evidence/uefi-receipt.json), and [CI native report](evidence/native-validation.json).
 
 [Local native evidence](evidence/development-native-validation.json): nine actual Linux user-space checks passed. The source files used for staging were independently checked against Git blob object hashes. Twenty native files staged and matched SHA-256, all 17 wrapper shell scripts passed syntax checks and 15 targeted Python entry points existed. Actual native CLI list, hardware observation, fixed probe, Linux resource observation and public candidate directory ran; 13 offline files matched source. Unit layout and marker inspected only. GUI tests were not run locally (no dedicated X display). No packages installed and no test on the user's Mac.
 
@@ -17,10 +17,10 @@ The source commit argument is operator-asserted outside CI. The supplemental [na
 
 ## Release gate matrix
 - ISO build, artifact and checksum/catalog: passed for Phase IX CI run above.
-- BIOS and UEFI receipt for matching ISO hash: pending authoritative result at this snapshot.
+- BIOS and UEFI receipt for matching ISO hash: passed; both markers and log hashes independently checked.
 - Staged Linux CLI/process checks: passed in development executor.
-- Actual mapped Tk windows on dedicated virtual X display: pending CI.
-- XFCE session and user workflows **inside the booted ISO**: unverified.
+- Actual mapped Tk windows on dedicated virtual X display: passed, 11/11 CI checks.
+- XFCE session and user workflows **inside the booted ISO**: unverified. The original marker-time screenshots were black; the [separate guest display observation workflow](https://github.com/nickjaimes/QUENNE-NEXUS-OS-/actions/workflows/nexus-guest-display.yml) reuses the exact artifact and captures a later display plus two fixed launcher attempts. Screenshots require human review.
 - Physical Intel/AMD target, Wi-Fi, sound, display, input, storage, battery/thermal/suspend: unverified.
 - Secure Boot, signed release, installer and production deployment: unverified.
 

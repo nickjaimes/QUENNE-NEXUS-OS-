@@ -1,0 +1,66 @@
+{
+  "schema": "quenne-native-deployment-validation-v1",
+  "source_commit": "a8c52c05d41bfa9fc1e9cd82e6efffd139086db1",
+  "created_at": "2027-01-02T10:30:41.327706+00:00",
+  "scope": "Linux user-space staging and process checks; not booted ISO or physical hardware",
+  "gui_requested": true,
+  "results": [
+    {
+      "check": "staged-source-integrity",
+      "status": "pass",
+      "detail": "20 staged native source files match source SHA-256"
+    },
+    {
+      "check": "launcher-layout",
+      "status": "pass",
+      "detail": "17 shell launchers checked; 15 staged Python targets present"
+    },
+    {
+      "check": "boot-service-layout",
+      "status": "pass",
+      "detail": "Staged unit, link and guest marker inspected; not systemd boot"
+    },
+    {
+      "check": "software-list",
+      "status": "pass",
+      "detail": "Native CLI listed 12 curated APT applications; no installation"
+    },
+    {
+      "check": "hardware-observation",
+      "status": "pass",
+      "detail": "Native read-only hardware observation generated"
+    },
+    {
+      "check": "builtin-native-probe",
+      "status": "pass",
+      "detail": "Actual isolated fixed Python subprocess passed"
+    },
+    {
+      "check": "resource-observation",
+      "status": "pass",
+      "detail": "Actual read-only Linux CPU/memory/storage sample"
+    },
+    {
+      "check": "application-registry",
+      "status": "pass",
+      "detail": "Native public catalog parsed; no project executed"
+    },
+    {
+      "check": "offline-bundle",
+      "status": "pass",
+      "detail": "13 offline files hash-matched; no browser/server test"
+    },
+    {
+      "check": "desktop-gui",
+      "status": "pass",
+      "detail": "Real application window mapped on dedicated X display"
+    },
+    {
+      "check": "application-center-gui",
+      "status": "pass",
+      "detail": "Real application window mapped on dedicated X display"
+    }
+  ],
+  "physical_certified": false,
+  "iso_boot_certified": false
+}

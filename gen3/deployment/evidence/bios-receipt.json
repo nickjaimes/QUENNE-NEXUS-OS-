@@ -1,0 +1,18 @@
+{
+  "schema": "quenne-boot-receipt-v1",
+  "version": "0.3.0-beta.6.2",
+  "started_at": "2027-01-02T10:28:57.841831+00:00",
+  "finished_at": "2027-01-02T10:30:10.664204+00:00",
+  "firmware": "bios",
+  "iso_sha256": "2d7c239046a0abac3f376b141afd9b7e038c28e884601aec861e2341c99ed3ce",
+  "iso_unchanged": true,
+  "serial_sha256": "de6b600ef99a69eb94ca20e96ca5a0c295ff05e92d4ce59984ef622606e9e854",
+  "serial_bytes": 21302,
+  "marker_observed": true,
+  "exit_code": 0,
+  "error": null,
+  "outcome": "candidate-user-space-marker",
+  "scope": "diskless QEMU optical boot, no network; marker not physical or graphical certification",
+  "physical_certified": false,
+  "signed": false
+}
