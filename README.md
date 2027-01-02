@@ -2,6 +2,10 @@
 ### Adaptive Hybrid Intelligence Operating System
 **QUENNE Research Institute, Japan · Founder: Nicolas E. Santiago**
 
+## QUADRA-EDGE practical workload pilot v1.0
+
+[Practical benchmark and reproduction guide](gen3/PRACTICAL-QUADRA-EDGE.md) · 2 January 2027 JST. Five synthetic practical workloads passed their numerical quality gates and seven local automated tests passed. Measured CPU timings and raw samples are recorded in [benchmark evidence](gen3/practical-benchmark-results.json); custom bounded inputs are supported by the local Python CLI. No specialized-hardware performance, field accuracy or energy advantage is claimed. This separate research track leaves the Phase IX ISO and physical release gate unchanged.
+
 ## Phase IX — Native Boot & Hardware Compatibility Assurance
 
 **v0.3.0-beta.6.2 · Verified virtual-firmware boot candidate · 2 January 2027 JST.** Shared firmware marker protocol fixes the guest/host version-token mismatch. Both fresh diskless BIOS and UEFI QEMU user-space markers passed on the same unchanged ISO SHA-256; independent serial-log and artifact hash checks passed. Twenty-one local live-foundation tests and eleven independent staged native CI checks pass, including two mapped Tk windows on Xvfb. The exact unchanged ISO subsequently reached XFCE under UEFI QEMU; visual inspection confirmed both QUENNE Desktop and Application Center opened. Physical compatibility, Secure Boot and production installation are not certified. [Phase IX engineering and validation guide](gen3/live/PHASE-IX.md).
